@@ -86,7 +86,7 @@ public class DataWatcher {
    }
 
    public short getWatchableObjectShort(int n) {
-      return (Short)this.getWatchedObject(n).getObject();
+      return (short) this.getWatchedObject(n).getObject();
    }
 
    public boolean hasObjectChanged() {

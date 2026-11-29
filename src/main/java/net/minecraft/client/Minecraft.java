@@ -1321,12 +1321,12 @@ public class Minecraft implements IThreadListener {
                                                       exitBlock28: {
                                                          exitBlock29: {
                                                             if (!isControlFlowFlag) {
-                                                               if (n10 == 0) {
-                                                                  this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
-                                                                  if (!isControlFlowFlag) {
-                                                                     break exitBlock29;
-                                                                  }
-                                                               }
+//                                                               if (n10 == 0) {
+//                                                                  this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
+//                                                                  if (!isControlFlowFlag) {
+//                                                                     break exitBlock29;
+//                                                                  }
+//                                                               }
 
                                                                mc4 = this;
                                                                if (isControlFlowFlag) {
@@ -1336,9 +1336,9 @@ public class Minecraft implements IThreadListener {
                                                                n10 = this.gameSettings.thirdPersonView;
                                                             }
 
-                                                            if (n10 == 1) {
-                                                               this.entityRenderer.loadEntityShader((Entity)null);
-                                                            }
+//                                                            if (n10 == 1) {
+//                                                               this.entityRenderer.loadEntityShader((Entity)null);
+//                                                            }
                                                          }
 
                                                          mc4 = this;
@@ -1565,9 +1565,9 @@ public class Minecraft implements IThreadListener {
                                                       break exitBlock37;
                                                    }
 
-                                                   if (this.entityRenderer != null) {
-                                                      this.entityRenderer.switchUseShader();
-                                                   }
+//                                                   if (this.entityRenderer != null) {
+//                                                      this.entityRenderer.switchUseShader();
+//                                                   }
                                                 }
 
                                                 mc6 = this;
@@ -1877,12 +1877,12 @@ public class Minecraft implements IThreadListener {
                                                          exitBlock51: {
                                                             exitBlock52: {
                                                                if (!isControlFlowFlag) {
-                                                                  if (n10 == 0) {
-                                                                     this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
-                                                                     if (!isControlFlowFlag) {
-                                                                        break exitBlock52;
-                                                                     }
-                                                                  }
+//                                                                  if (n10 == 0) {
+//                                                                     this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
+//                                                                     if (!isControlFlowFlag) {
+//                                                                        break exitBlock52;
+//                                                                     }
+//                                                                  }
 
                                                                   mc7 = this;
                                                                   if (isControlFlowFlag) {
@@ -1892,9 +1892,9 @@ public class Minecraft implements IThreadListener {
                                                                   n10 = this.gameSettings.thirdPersonView;
                                                                }
 
-                                                               if (n10 == 1) {
-                                                                  this.entityRenderer.loadEntityShader((Entity)null);
-                                                               }
+//                                                               if (n10 == 1) {
+//                                                                  this.entityRenderer.loadEntityShader((Entity)null);
+//                                                               }
                                                             }
 
                                                             mc7 = this;

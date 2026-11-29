@@ -3,14 +3,10 @@ package net.augustus.modules.render;
 import java.awt.Color;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.render.GpuVendorDetector;
 import net.augustus.events.listeners.TickListener;
-import net.augustus.settings.SettingVisibilityCondition;
-import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
 
 public class MotionBlur extends Module implements TickListener {
    public final DoubleValue frameMultiplier;
@@ -41,7 +37,7 @@ public class MotionBlur extends Module implements TickListener {
          if (mc.entityRenderer.getShaderGroup() == null)
             mc.entityRenderer.loadShader(new ResourceLocation("minecraft", "shaders/post/motion_blur.json"));
 
-         float uniform = (float) (1f - frameMultiplier.getValue() / 100f);
+         float uniform = (float) (1f - MathHelper.clamp_double(frameMultiplier.getValue() / 100f, 0f, 0.99f));
 
          mc.entityRenderer.getShaderGroup().getListShaders().get(0).getShaderManager().getShaderUniform("Phosphor").set(uniform, 0f, 0f);
       } catch (Exception ignored) { }

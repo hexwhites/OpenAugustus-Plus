@@ -99,7 +99,7 @@ public class Start {
       return "assets";
    }
 
-   private static void setupNativeLibraryPaths() {
+   static void setupNativeLibraryPaths() {
       String existingLwjgl = System.getProperty("org.lwjgl.librarypath");
       String existingJInput = System.getProperty("net.java.games.input.librarypath");
       if (existingLwjgl != null && !existingLwjgl.isEmpty() && existingJInput != null && !existingJInput.isEmpty()) {

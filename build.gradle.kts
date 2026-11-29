@@ -23,6 +23,7 @@ dependencies {
     implementation(files("libs/augustus-compat-guava.jar"))
     implementation("org.apache.commons:commons-lang3:3.3.2") { isTransitive = false }
     implementation("net.java.jinput:jinput:2.0.5") { isTransitive = false }
+    implementation("net.java.jutils:jutils:1.0.0") { isTransitive = false }
 
     compileOnly("org.projectlombok:lombok:1.18.30")
     annotationProcessor("org.projectlombok:lombok:1.18.30")
