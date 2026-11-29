@@ -1,3 +1,19 @@
+b4.23.5 (29.11.2026):
+-fixed Shadow rendering slightly higher than the element it belongs to
+-fixed Tracers crashing the game when toggled
+-fixed Tracers lines not starting from the crosshair and moving with Blur/Shadow enabled
+-removed module and setting counter from the main menu
+
+b4.23.4 (29.11.2026):
+-added horizontal padding to ArrayList
+-added Polar mode to FastLadder
+-fixed configs from older versions not loading
+-fixed MotionBlur shader not working on NVIDIA and AMD graphics cards
+-fixed RawMouseInput detecting the input device incorrectly
+-fixed heavy lag when changing FontSize in ArrayList
+-fixed Generate button in the Alt Manager not generating a name
+-removed telemetry together with server connection attempts, IRC, stubs, quests, holiday events and other leftover code from the original
+
 b4.23.3 (04.06.2026):
 -added KBDisplacement module
 -added GenerateNewRandomizationOnlyAfterAccountchange to ClientSpoofer
