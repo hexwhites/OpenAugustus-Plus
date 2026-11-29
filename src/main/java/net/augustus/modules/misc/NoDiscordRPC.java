@@ -39,7 +39,9 @@ public class NoDiscordRPC extends Module {
          } else {
             DiscordRpcManager discordRpcManager2 = Augustus.getInstance().getDiscordRpcManager();
             String str3 = "Cheating";
-            discordRpcManager2.updatePresence("Maybe cheating on ReifenHD.net", str3);
+            String serverIP = mc.getCurrentServerData().serverIP;
+
+            discordRpcManager2.updatePresence("Maybe cheating on " + serverIP, str3);
          }
       }
    }
