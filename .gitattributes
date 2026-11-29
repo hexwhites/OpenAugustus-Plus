@@ -1,0 +1,22 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew text eol=lf
+*.jar binary
+*.zip binary
+*.png binary
+*.gif binary
+*.jpg binary
+*.jfif binary
+*.ico binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.ogg binary
+*.wav binary
+*.ttf binary
+*.otf binary
+*.ser binary
+*.der binary
+*.onnx binary
+*.bin binary
