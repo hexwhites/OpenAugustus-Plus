@@ -16,3 +16,4 @@ hs_err_pid*.log
 .settings/
 .DS_Store
 Thumbs.db
+/ViaVersion/
