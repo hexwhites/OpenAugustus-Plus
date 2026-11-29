@@ -100,8 +100,11 @@ public class TimerRangeV3 extends Module implements GameLoopListener {
       } else if (this.timerRangeV4State == TimerRangeV4State.FREEZE) {
          if (balance > 0) {
             event.setElapsedTicks(0);
-            event.setRenderPartialTicks((float) this.partialTicks.getValue());
+            event.setRenderPartialTicks((float)this.partialTicks.getValue());
             event.setSkipRender(true);
+            if (target != null && target.hurtTime > 0) {
+               target.hurtTime = Math.max(0, target.hurtTime - elapsedTicks);
+            }
 
             balance = Math.max(0, balance - elapsedTicks);
             if (balance == 0) {
