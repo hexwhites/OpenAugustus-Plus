@@ -40,7 +40,7 @@ public class TimerRangeV3 extends Module implements GameLoopListener {
    public static int balance = 0;
 
    public TimerRangeV3() {
-      super("TimerRangeV4", "ZeitDistanzV4", new Color(23, 233, 123), Categorys.LATENCY);
+      super("TimerRangeV3", "ZeitDistanzV3", new Color(23, 233, 123), Categorys.LATENCY);
       this.maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0);
       this.maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0);
       this.partialTicks = new DoubleValue(this, "PartialTicks", 0.0, 0.0, 2.5, 1);
