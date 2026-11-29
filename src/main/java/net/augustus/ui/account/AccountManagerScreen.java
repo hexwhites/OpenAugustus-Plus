@@ -20,7 +20,6 @@ import io.netty.buffer.ByteBufInputStream;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.base64.Base64;
 import java.awt.Color;
-import java.awt.Desktop;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.File;
@@ -28,8 +27,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -256,15 +253,6 @@ public class AccountManagerScreen extends ClientMenuTab {
       }
 
       this.addButton((byte)104, (short)279, n, (byte)20, sb.append(str12).toString(), button8 -> this.onToggleRemoveInvalidClick(button8));
-      Augustus.getInstance().getClass();
-      GuiButtonClickHandler guiButtonClickHandler9 = button9 -> {
-         try {
-            Desktop.getDesktop().browse(new URI("https://alts.fernan.club/"));
-         } catch (URISyntaxException | IOException e2) {
-            e2.printStackTrace();
-         }
-      };
-      this.addButton((byte)104, (short)304, n, (byte)20, "§cFernan's Altshop", guiButtonClickHandler9);
       int n2 = this.width - 5;
       int height2 = this.height;
       int width2 = this.width;

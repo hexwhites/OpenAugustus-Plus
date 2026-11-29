@@ -33,7 +33,7 @@ public class ChangeLogLoader {
          ArrayList list = new ArrayList();
          String str2 = "";
 
-         for (String str3 : str.split("\r\n")) {
+         for (String str3 : str.split("\r?\n")) {
             if (str3.endsWith(":")) {
                str2 = str3.replace(":", "");
             }

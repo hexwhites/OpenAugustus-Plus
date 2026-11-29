@@ -21,7 +21,6 @@ public class ClientTabManager {
       this.tabs.add(new BackgroundMenuTab());
       Setting[] cachedSettingsGuard2 = getCachedSettingsGuard();
       this.tabs.add(new ChangelogMenuTab());
-      this.tabs.add(new CreditsMenuTab());
       if (cachedSettingsGuard2 != null) {
          Setting.setControlFlowMarker("Q5lUuc");
       }
