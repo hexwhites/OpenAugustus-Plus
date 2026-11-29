@@ -49,8 +49,8 @@ public class DiscordRpcManager {
    }
 
    public void start() {
-      Object obj = null;
-      Augustus.getInstance().getClass();
+      System.out.println("Huesos");
+      DiscordEventHandlers handlers;
       this.started = true;
       if (!DiscordRPC.isAvailable()) {
          return;
@@ -62,18 +62,15 @@ public class DiscordRpcManager {
 
          this.timeHelper.reset();
          try {
-            obj = new Builder().setReadyEventHandler(discordUser -> this.onReady(discordUser)).setErroredEventHandler((n, str) -> {
+            handlers = new Builder().setReadyEventHandler(this::onReady).setErroredEventHandler((n, str) -> {
                System.err.println("Failed to load");
                this.connected = false;
             }).setDisconnectedEventHandler((n2, str2) -> {
                System.err.println("Disconnected!");
                this.connected = false;
             }).build();
-            DiscordRPC.discordInitialize("1576550356048023753", (DiscordEventHandlers)obj, true);
-            if (!DiscordRPC.isAvailable()) {
-               return;
-            }
-            this.callbackThread = new DiscordRpcCallbackThread(this, "Discord RPC Callback", (DiscordEventHandlers)obj);
+            DiscordRPC.discordInitialize("1576550356048023753", handlers, true);
+            this.callbackThread = new DiscordRpcCallbackThread(this, "Discord RPC Callback", handlers);
             this.callbackThread.start();
          } catch (Throwable t) {
             this.connected = false;
