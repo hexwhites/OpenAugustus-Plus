@@ -33,6 +33,7 @@ import org.lwjgl.opengl.GL11;
 public class RenderUtil implements MC {
    private static final GlStateSaver BATCH_GL_STATE_SAVER = GlStateSaver.create();
    private static final GlStateSaver GL_STATE_SAVER = GlStateSaver.create();
+   private static final FloatBuffer TRACER_MODELVIEW = BufferUtils.createFloatBuffer(16);
 
    public static void drawRect2(float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
       if (f < f3) {
@@ -1145,13 +1146,28 @@ public class RenderUtil implements MC {
    }
 
    private static void drawTracerSegment(float f, float f2, float f3, String str) {
-      float f4 = str.equals("Feet") ? 0.0F : ClientManagers.moduleManager.tracers.cameraEyeHeight;
+      double startX = 0.0;
+      double startY = 0.0;
+      double startZ = 0.0;
+      if (!str.equals("Feet")) {
+         // Start 1 block in front of the actual camera so the line leaves the crosshair in any perspective.
+         TRACER_MODELVIEW.clear();
+         GL11.glGetFloat(2982, TRACER_MODELVIEW);
+         float[] m = new float[16];
+         TRACER_MODELVIEW.get(m);
+         double tx = (double)m[12];
+         double ty = (double)m[13];
+         double tz = (double)m[14];
+         startX = -((double)m[0] * tx + (double)m[1] * ty + (double)m[2] * tz) - (double)m[2];
+         startY = -((double)m[4] * tx + (double)m[5] * ty + (double)m[6] * tz) - (double)m[6];
+         startZ = -((double)m[8] * tx + (double)m[9] * ty + (double)m[10] * tz) - (double)m[10];
+      }
+
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       worldRenderer.begin(1, DefaultVertexFormats.POSITION);
-      worldRenderer.pos(0.0, (double)f4, 0.0).endVertex();
+      worldRenderer.pos(startX, startY, startZ).endVertex();
       worldRenderer.pos((double)f, (double)f2, (double)f3).endVertex();
-      worldRenderer.endVertex();
       instance.draw();
    }
 

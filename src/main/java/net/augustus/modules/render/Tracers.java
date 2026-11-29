@@ -68,13 +68,19 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
 
    @Override
    public void onEnable() {
-      this.savedViewBobbing = ((GameSettings)null).viewBobbing;
-      ((GameSettings)null).viewBobbing = false;
+      GameSettings gameSettings = mc.gameSettings;
+      if (gameSettings != null) {
+         this.savedViewBobbing = gameSettings.viewBobbing;
+         gameSettings.viewBobbing = false;
+      }
    }
 
    @Override
    public void onDisable() {
-      ((GameSettings)null).viewBobbing = this.savedViewBobbing;
+      GameSettings gameSettings = mc.gameSettings;
+      if (gameSettings != null) {
+         gameSettings.viewBobbing = this.savedViewBobbing;
+      }
       this.targetEntities.clear();
    }
 
@@ -88,12 +94,16 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
    @Override
    public void onTick2() {
       this.targetEntities.clear();
-      if (this.isLicenseTimestampValid()) {
+      if (mc.theWorld != null && mc.thePlayer != null && this.isLicenseTimestampValid()) {
          EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.theWorld.loadedEntityList);
          entityTargetSelector = entityTargetSelector.withTargetFilter(this.entities.getTargetFilter());
          entityTargetSelector = entityTargetSelector.maxDistance(this.maximumRenderDistance.getValue());
          entityTargetSelector = entityTargetSelector.filter(obj -> this.isAlertedOrAllowedEntity((Entity)obj));
-         entityTargetSelector.forEach(obj2 -> this.targetEntities.add((EntityLivingBase)obj2));
+         entityTargetSelector.forEach(obj2 -> {
+            if (obj2 instanceof EntityLivingBase) {
+               this.targetEntities.add(obj2);
+            }
+         });
       }
    }
 
@@ -102,7 +112,7 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
       RenderUtil.begin3DRender();
       GL11.glLineWidth((float)(this.lineWidth.getValue() / 2.0));
       BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
-      BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTracersPass(shaderRenderPass));
+      BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderTracersPass(shaderRenderPass));
       RenderUtil.end3DRender();
       GL11.glLineWidth(1.0F);
    }

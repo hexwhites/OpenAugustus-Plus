@@ -27,11 +27,8 @@ public class AbstractMainMenuScreen extends AugustusGuiScreen {
 
       super.drawScreen(mouseX, mouseY, partialTicks);
       Augustus instance = Augustus.getInstance();
-      String str = ClientManagers.moduleManager.getModules().size() + " modules and " + instance.getSettingManager().getSettings().size() + " settings loaded";
-      float f = (float)(this.width - this.getStringWidth(str) - 2);
-      this.drawString(str, f, 2.0F);
       String str3 = "Created by " + instance.getAuthors();
-      f = (float)(this.width - this.getStringWidth(str3) - 2);
+      float f = (float)(this.width - this.getStringWidth(str3) - 2);
       this.drawString(str3, f, (float)(this.height - this.fontRendererObj.FONT_HEIGHT - 2));
       String version = instance.getVersion();
       float f8 = (float)(this.height - this.fontRendererObj.FONT_HEIGHT - 2);
