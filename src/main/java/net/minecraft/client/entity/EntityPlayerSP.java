@@ -174,16 +174,17 @@ public class EntityPlayerSP extends AbstractClientPlayer implements Serializable
    private Vec3 prevRenderServerPos = new Vec3(0.0, 0.0, 0.0);
 
    public void sendChatMessage(String str) {
-      if (Augustus.getInstance().getModuleManager().baritone.isToggled()) {
+      String commandPrefix = Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue();
+      boolean clientCommand = commandPrefix != null && !commandPrefix.isEmpty() && str.startsWith(commandPrefix);
+      // Client commands bypass Baritone so its chat control (or a missing Baritone instance) can't swallow them.
+      if (!clientCommand && Augustus.getInstance().getModuleManager().baritone.isToggled()) {
          ChatEvent chatEvent = new ChatEvent(str);
          IBaritone baritoneForPlayer = BaritoneAPI.getProvider().getBaritoneForPlayer(this);
-         if (baritoneForPlayer == null) {
-            return;
-         }
-
-         baritoneForPlayer.getGameEventHandler().onSendChatMessage(chatEvent);
-         if (chatEvent.isCancelled()) {
-            return;
+         if (baritoneForPlayer != null) {
+            baritoneForPlayer.getGameEventHandler().onSendChatMessage(chatEvent);
+            if (chatEvent.isCancelled()) {
+               return;
+            }
          }
       }
 

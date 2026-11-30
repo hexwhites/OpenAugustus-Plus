@@ -9,8 +9,10 @@ public interface ChatListener {
    void onChat(EventChat event);
 
    static EventChat onChat2(String str) {
-      EventChat.reset(CHAT_EVENT, str);
-      EventManager.getEventBus().post(5, CHAT_EVENT);
-      return CHAT_EVENT;
+      // Fresh event per message: a shared instance gets reset by nested or off-thread sends mid-dispatch.
+      EventChat event = new EventChat();
+      EventChat.reset(event, str);
+      EventManager.getEventBus().post(5, event);
+      return event;
    }
 }

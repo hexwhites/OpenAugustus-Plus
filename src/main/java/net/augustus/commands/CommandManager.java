@@ -26,6 +26,7 @@ import net.augustus.commands.impl.SpammerCommand;
 import net.augustus.commands.impl.ToggleCommand;
 import net.augustus.commands.impl.VClipCommand;
 import net.augustus.config.ConfigManager;
+import net.augustus.utils.ChatUtil;
 import net.augustus.events.EventChat;
 import net.augustus.events.EventManager;
 import net.augustus.events.listeners.ChatListener;
@@ -73,18 +74,27 @@ public class CommandManager implements ChatListener {
 
    public void onChat(EventChat event) {
       String message = event.getMessage();
-
-      for (Command command : (Iterable<Command>)(this.getCommands())) {
-         String[] strings = message.split(" ");
-         if (strings.length > 0 && strings[0].equalsIgnoreCase(command.getCommand())) {
-            command.commandAction(strings, message);
-            event.cancel();
-            Augustus.getInstance().getConfigManager().snapshotAll();
-         }
+      String prefix = Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue();
+      if (message == null || prefix == null || prefix.isEmpty() || !message.startsWith(prefix) || message.length() <= prefix.length()) {
+         return;
       }
 
-      if (message.startsWith(Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue()) && message.length() > 1) {
-         event.cancel();
+      // Cancel before running: a command that throws must never leak into public chat.
+      event.cancel();
+      String[] strings = message.split(" ");
+
+      for (Command command : (Iterable<Command>)(this.getCommands())) {
+         if (strings[0].equalsIgnoreCase(command.getCommand())) {
+            try {
+               command.commandAction(strings, message);
+            } catch (Exception e) {
+               e.printStackTrace();
+               ChatUtil.sendChat3("\u00a7cCommand failed: " + strings[0] + " (" + e.getClass().getSimpleName() + ")");
+            }
+
+            Augustus.getInstance().getConfigManager().snapshotAll();
+            return;
+         }
       }
    }
 

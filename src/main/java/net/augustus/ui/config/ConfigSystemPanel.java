@@ -55,8 +55,25 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    private static final String CONFIGS_DIRECTORY = ClientPaths.CLIENT_DIR + File.separator + "configs";
    private static final float SAVE_BUTTON_SMALL_WIDTH;
    private static final float DELETE_BUTTON_SMALL_WIDTH;
-   private AbstractConfigListItem selectedConfig;
+   // Tracked by name: list entries are recreated whenever a config file changes (file watcher, refresh, save),
+   // so holding on to the item object made the highlight silently disappear after such a rebuild.
+   private volatile String selectedConfigName;
    private static final float SAVE_BUTTON_WIDTH;
+
+   private AbstractConfigListItem getSelectedConfig() {
+      String name = this.selectedConfigName;
+      if (name == null) {
+         return null;
+      }
+
+      for (AbstractConfigListItem item : this.userConfigs) {
+         if (item.getConfigName().equals(name)) {
+            return item;
+         }
+      }
+
+      return null;
+   }
 
    private void scanLocalConfigDirectory() {
       this.userConfigs.clear();
@@ -228,7 +245,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             int n25 = (int)(((float)n24 / 2.0F) - this.itemFont.getStringWidth(configListItem2.getConfigName()) / 2.0F);
             int n26 = 90 + n23 + this.userConfigsScrollOffset;
             n14 = (int)this.itemFont.getFontHeight();
-            boolean flag2 = this.selectedConfig != null ? configListItem2.equals(this.selectedConfig) : false;
+            boolean flag2 = configListItem2.getConfigName().equals(this.selectedConfigName);
             configListItem2.renderItem(n25, n26, n24, n14, n, n2, this.itemFont, flag2);
             n23 += 25;
          }
@@ -391,6 +408,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          mouseY *= sr.getScaleFactor();
          mouseX -= this.getX();
          mouseY -= this.getY();
+         AbstractConfigListItem selectedConfig = this.getSelectedConfig();
          if (!Augustus.getInstance().isConfigEditingEnabled()) {
             Augustus.getInstance().getClass();
          } else {
@@ -414,9 +432,9 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          int n3;
          String str4 = "Load";
          if (RenderUtil.isHovered(f2, 82.0F, (float)((int)this.itemFont.getStringWidth(str4) + 20), (float)((int)this.itemFont.getFontHeight() + 6), mouseX, mouseY)
-            && this.selectedConfig != null) {
+            && selectedConfig != null) {
             Augustus.getInstance().getConfigManager().snapshotAll();
-            Augustus.getInstance().getConfigManager().moduleConfigStorage.loadConfig(this.selectedConfig.getConfigName(), "configs");
+            Augustus.getInstance().getConfigManager().moduleConfigStorage.loadConfig(selectedConfig.getConfigName(), "configs");
          }
 
          if (!Augustus.getInstance().isConfigEditingEnabled()) {
@@ -429,15 +447,13 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             if (RenderUtil.isHovered(
                   f2, 117.0F, (float)((int)this.itemFont.getStringWidth(str8) + 20), (float)((int)this.itemFont.getFontHeight() + 6), mouseX, mouseY
                )
-               && this.selectedConfig != null) {
-               String configName2 = this.selectedConfig.getConfigName();
+               && selectedConfig != null) {
+               String configName2 = selectedConfig.getConfigName();
                ModuleConfigStorage moduleConfigStorage2 = Augustus.getInstance().getConfigManager().moduleConfigStorage;
-               String configName3 = this.selectedConfig.getConfigName();
-               boolean isEditable = this.selectedConfig.isEditable();
-               moduleConfigStorage2.saveConfig(configName3, "configs", isEditable);
-               this.loadLocalConfigEntry(new File(Augustus.getInstance().getConfigManager().moduleConfigStorage.getDirectoryPath() + "configs", this.selectedConfig.getConfigName() + ".json"));
-               this.userConfigs.sort(Comparator.comparing(configListItem -> configListItem.getConfigName().toLowerCase()));
-               this.selectedConfig = this.userConfigs.stream().filter(configListItem2 -> configListItem2.getConfigName().equals(configName2)).findFirst().orElse(null);
+               boolean isEditable = selectedConfig.isEditable();
+               moduleConfigStorage2.saveConfig(configName2, "configs", isEditable);
+               this.loadLocalConfigEntry(new File(moduleConfigStorage2.getDirectoryPath() + "configs", configName2 + ".json"));
+               this.mergeAndSortUserConfigs();
             }
          }
 
@@ -481,13 +497,13 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          float f3 = (float)((int)((float)this.getHeight() - this.headerFont.getFontHeight() - 2.0F - (float)this.cornerRadius - 3.0F));
          String str19 = "Delete";
          if (RenderUtil.isHovered(f2, f3, (float)((int)this.itemFont.getStringWidth(str19) + 20), (float)((int)this.itemFont.getFontHeight() + 6), mouseX, mouseY)
-            && this.selectedConfig != null) {
-            String configName5 = this.selectedConfig.getConfigName();
+            && selectedConfig != null) {
+            String configName5 = selectedConfig.getConfigName();
             if (this.refreshFuture == null || this.refreshFuture.isDone()) {
                this.refreshFuture = CompletableFuture.runAsync(() -> {
-                  if (this.selectedConfig != null) {
-                     ClientFileUtil.moveToTrashOrDelete(new File(ClientPaths.CLIENT_DIR + File.separator + "configs" + File.separator + this.selectedConfig.getConfigName() + ".json"));
-                     this.selectedConfig = null;
+                  ClientFileUtil.moveToTrashOrDelete(new File(ClientPaths.CLIENT_DIR + File.separator + "configs" + File.separator + configName5 + ".json"));
+                  if (configName5.equals(this.selectedConfigName)) {
+                     this.selectedConfigName = null;
                   }
                });
                ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
@@ -506,7 +522,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
                f2 = (float)(configListItem5.getX() - 5);
                if (RenderUtil.isHovered(f2, (float)configListItem5.getY(), (float)((int)(configListItem5.getFontRenderer().getStringWidth(configListItem5.getConfigName()) + 10.0F)), (float)(configListItem5.getHeight() + 2), mouseX, mouseY)
                   && mouseButton == 0) {
-                  this.selectedConfig = configListItem5;
+                  this.selectedConfigName = configListItem5.getConfigName();
                }
             }
 
@@ -525,9 +541,6 @@ public class ConfigSystemPanel extends ClickGuiWindow {
 
    private void reloadAllConfigs() {
       this.scanLocalConfigDirectory();
-      if (this.selectedConfig != null) {
-         this.selectedConfig = this.userConfigs.stream().filter(configListItem -> configListItem.getConfigName().equals(this.selectedConfig.getConfigName())).findFirst().orElse(null);
-      }
    }
 
    @Override

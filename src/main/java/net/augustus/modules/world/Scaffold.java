@@ -4,10 +4,8 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
@@ -83,7 +81,6 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
@@ -376,18 +373,6 @@ public class Scaffold
    private boolean wasCardinalDirection;
    private boolean safeWalkEdgeDetected;
    private boolean godBridgeJumpHeld;
-   private static final float STANDING_EYE_HEIGHT = 1.62F;
-   private static final int PARTIAL_EDGE_PLACE_TIMEOUT = 10;
-   private static final int PARTIAL_EDGE_RETURN_TIMEOUT = 20;
-   private static final int PARTIAL_EDGE_RETURN_SETTLED_TICKS = 3;
-   private boolean partialEdgeAimActive;
-   private boolean partialEdgePlacePending;
-   private int partialEdgePendingTicks;
-   private Float partialEdgeAimPitch;
-   private boolean partialEdgeReturning;
-   private int partialEdgeReturnTicks;
-   private int partialEdgeReturnStillTicks;
-   private float partialEdgeReturnPitch;
    private int blocksPlacedSinceJump;
    private boolean yawRandomizationTriggered;
    private boolean pitchRandomizationTriggered;
@@ -1067,10 +1052,6 @@ public class Scaffold
       this.godBridgeResetting = true;
       this.godBridgeSetupTicks = 0;
       this.safeWalkEdgeDetected = false;
-      this.partialEdgePlacePending = false;
-      this.partialEdgeReturning = false;
-      this.partialEdgeAimActive = false;
-      this.partialEdgeAimPitch = null;
       this.godBridgeJumpCount = 0;
       this.godBridgeJumpHeld = false;
       this.sneakIntervalBlocksForward = 0;
@@ -1596,160 +1577,6 @@ public class Scaffold
       }
    }
 
-   private float getGodBridgePitch(float yaw, float standardPitch) {
-      this.partialEdgeReturnPitch = standardPitch;
-      this.partialEdgeAimActive = false;
-      if ((this.godBridgeResetting || this.partialEdgePlacePending)
-         && !this.godBridgeJumpHeld
-         && RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw)) {
-         Float edgePitch = this.findPartialEdgeAimPitch(yaw);
-         if (edgePitch != null) {
-            this.partialEdgeAimActive = true;
-            return edgePitch;
-         }
-      }
-
-      this.partialEdgeAimPitch = null;
-      return standardPitch;
-   }
-
-   private Float findPartialEdgeAimPitch(float yaw) {
-      if (!this.isOverPartialEdgeGap()) {
-         return null;
-      }
-
-      double eyeX = mc.thePlayer.posX;
-      double eyeY = mc.thePlayer.posY + (double)STANDING_EYE_HEIGHT;
-      double eyeZ = mc.thePlayer.posZ;
-      Map<EnumFacing, List<Float>> hitsByFace = new EnumMap<>(EnumFacing.class);
-
-      for (int i = 0; i <= 900; i++) {
-         float pitch = 45.0F + (float)i * 0.05F;
-         Vec3 look = mc.thePlayer.getVectorForRotation(pitch, yaw);
-         MovingObjectPosition hit = mc.theWorld
-            .rayTraceBlocks(eyeX, eyeY, eyeZ, eyeX + look.xCoord * 4.5, eyeY + look.yCoord * 4.5, eyeZ + look.zCoord * 4.5, false, false, true);
-         if (hit != null && hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && this.isEdgeSupportFace(hit.getBlockPos(), hit.sideHit)) {
-            hitsByFace.computeIfAbsent(hit.sideHit, side -> new ArrayList<>()).add(pitch);
-         }
-      }
-
-      List<Float> hits = null;
-      for (List<Float> faceHits : hitsByFace.values()) {
-         if (hits == null || faceHits.size() > hits.size()) {
-            hits = faceHits;
-         }
-      }
-
-      if (hits == null) {
-         return null;
-      }
-
-      float low = hits.get(0);
-      float high = hits.get(hits.size() - 1);
-      float margin = (high - low) / 4.0F;
-      if (this.partialEdgeAimPitch == null || this.partialEdgeAimPitch < low + margin || this.partialEdgeAimPitch > high - margin) {
-         this.partialEdgeAimPitch = hits.get(hits.size() / 2);
-      }
-
-      return this.partialEdgeAimPitch;
-   }
-
-   private boolean isEdgeSupportFace(BlockPos pos, EnumFacing side) {
-      if (side.getAxis() == EnumFacing.Axis.Y || !pos.offset(side).equals(this.getBlockUnderPlayerCenter())) {
-         return false;
-      }
-
-      AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
-      return pos.getX() >= MathHelper.floor_double(box.minX)
-         && pos.getX() <= MathHelper.floor_double(box.maxX)
-         && pos.getZ() >= MathHelper.floor_double(box.minZ)
-         && pos.getZ() <= MathHelper.floor_double(box.maxZ)
-         && this.isPartialSupportBlock(pos)
-         && Math.abs(this.getBlockTopY(pos) - mc.thePlayer.posY) < 0.01
-         && mc.theWorld.getBlockState(pos.offset(side)).getBlock().getMaterial().isReplaceable();
-   }
-
-   private BlockPos getBlockUnderPlayerCenter() {
-      return new BlockPos(
-         MathHelper.floor_double(mc.thePlayer.posX), MathHelper.floor_double(mc.thePlayer.posY - 1.0E-3), MathHelper.floor_double(mc.thePlayer.posZ)
-      );
-   }
-
-   private boolean isOverPartialEdgeGap() {
-      BlockPos gap = this.getBlockUnderPlayerCenter();
-      if (!mc.theWorld.getBlockState(gap).getBlock().getMaterial().isReplaceable()) {
-         return false;
-      }
-
-      for (EnumFacing side : new EnumFacing[]{EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST}) {
-         BlockPos pos = gap.offset(side);
-         if (this.isPartialSupportBlock(pos) && Math.abs(this.getBlockTopY(pos) - mc.thePlayer.posY) < 0.01) {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   private boolean isPartialSupportBlock(BlockPos pos) {
-      IBlockState state = mc.theWorld.getBlockState(pos);
-      Block block = state.getBlock();
-      return !block.isFullCube()
-         && BlockUtil.isSolidBlock(pos)
-         && block.getCollisionBoundingBox(mc.theWorld, state, pos.getX(), pos.getY(), pos.getZ()) != null;
-   }
-
-   private double getBlockTopY(BlockPos pos) {
-      Block block = mc.theWorld.getBlockState(pos).getBlock();
-      block.setBlockBoundsBasedOnState(mc.theWorld, pos.getX(), pos.getY(), pos.getZ());
-      return (double)pos.getY() + block.getBlockBoundsMaxY();
-   }
-
-   private void holdForPartialEdgePlacement(EventMoveInput event, boolean wasResetting) {
-      if (wasResetting && !this.godBridgeResetting && this.partialEdgeAimActive) {
-         this.partialEdgePlacePending = true;
-         this.partialEdgePendingTicks = 0;
-      }
-
-      if (!this.partialEdgePlacePending) {
-         return;
-      }
-
-      if (this.godBridgeResetting || ++this.partialEdgePendingTicks > PARTIAL_EDGE_PLACE_TIMEOUT) {
-         this.resetGodBridgeState();
-         event.setSneak(true);
-      }
-
-      event.setMoveForward(0.0F);
-      event.setMoveStrafe(0.0F);
-      event.setJump(false);
-   }
-
-   private void onGodBridgeBlockPlaced() {
-      if (this.partialEdgePlacePending) {
-         this.partialEdgePlacePending = false;
-         this.partialEdgeAimPitch = null;
-         this.partialEdgeReturning = true;
-         this.partialEdgeReturnTicks = 0;
-         this.partialEdgeReturnStillTicks = 0;
-      }
-   }
-
-   private boolean isReturningToStandardPitch(float yaw, float pitch) {
-      if (!this.partialEdgeReturning) {
-         return false;
-      }
-
-      Rotation previous = ClientManagers.rotationController.getPreviousRotation();
-      this.partialEdgeReturnStillTicks = pitch == previous.pitch ? this.partialEdgeReturnStillTicks + 1 : 0;
-      if (++this.partialEdgeReturnTicks >= PARTIAL_EDGE_RETURN_TIMEOUT
-         || this.partialEdgeReturnStillTicks >= PARTIAL_EDGE_RETURN_SETTLED_TICKS && Math.abs(pitch - this.partialEdgeReturnPitch) <= 1.0F) {
-         this.partialEdgeReturning = false;
-      }
-
-      return yaw == previous.yaw;
-   }
-
    private boolean canClickWithPause() {
       return !this.clickPause.getValue() || this.bridgeClickController.shouldClickAtEdge();
    }
@@ -2270,9 +2097,7 @@ public class Scaffold
             }
 
             if (this.godBridge.getValue()) {
-               boolean wasResetting = this.godBridgeResetting;
                this.handleGodBridgeInput(event);
-               this.holdForPartialEdgePlacement(event, wasResetting);
             }
 
             this.lastAppliedStrafeInput = event.getMoveForward() != 0.0F ? (int)event.getMoveStrafe() : (int)event.getMoveForward();
@@ -2351,7 +2176,43 @@ public class Scaffold
                   event.setSneak(true);
                }
             }
+
+            if (!this.godBridgeResetting && this.getPartialEdgePitch(ClientManagers.rotationController.getPreviousRotation().yaw) != null) {
+               event.setMoveForward(0.0F);
+               event.setJump(false);
+            }
          }
+      }
+   }
+
+   private float getGodBridgePitch() {
+      return RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F;
+   }
+
+   private Float getPartialEdgePitch(float yaw) {
+      BlockPos gap = new BlockPos(mc.thePlayer.posX, mc.thePlayer.posY - 0.5, mc.thePlayer.posZ);
+      if (this.godBridgePlacedBlocks > 0
+         || !mc.thePlayer.onGround
+         || !RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw)
+         || !mc.theWorld.isAirBlock(gap)) {
+         return null;
+      } else {
+         List<Float> hits = new ArrayList<>();
+         double eyeY = mc.thePlayer.posY + 1.62;
+
+         for (float pitch = 60.0F; pitch < 90.0F; pitch += 0.1F) {
+            Vec3 look = mc.thePlayer.getVectorForRotation(pitch, yaw);
+            MovingObjectPosition hit = mc.theWorld
+               .rayTraceBlocks(mc.thePlayer.posX, eyeY, mc.thePlayer.posZ, mc.thePlayer.posX + look.xCoord * 4.5, eyeY + look.yCoord * 4.5, mc.thePlayer.posZ + look.zCoord * 4.5, false, false, true);
+            if (hit != null
+               && hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+               && gap.equals(hit.getBlockPos().offset(hit.sideHit))
+               && !mc.theWorld.getBlockState(hit.getBlockPos()).getBlock().isFullCube()) {
+               hits.add(pitch);
+            }
+         }
+
+         return hits.isEmpty() ? null : hits.get(hits.size() / 2);
       }
    }
 
@@ -2581,8 +2442,6 @@ public class Scaffold
       this.godBridgeResetting = true;
       this.godBridgeSetupTicks = 0;
       this.godBridgeJumpCount = 0;
-      this.partialEdgePlacePending = false;
-      this.partialEdgeReturning = false;
       this.ticksSinceGodBridgePlace = 0;
       this.godBridgePlacedBlocks = 0;
    }
@@ -3056,8 +2915,8 @@ public class Scaffold
             }
 
             if (this.godBridge.getValue()) {
-               float godBridgePitch = RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F;
-               return new TuplePair(new Rotation(f, this.getGodBridgePitch(f, godBridgePitch)), true);
+               Float edgePitch = this.getPartialEdgePitch(f);
+               return new TuplePair(new Rotation(f, edgePitch != null ? edgePitch : this.getGodBridgePitch()), true);
             }
 
             return new TuplePair(new Rotation(f, pitch), false);
@@ -3519,9 +3378,9 @@ public class Scaffold
          }
       }
 
-      boolean returningToStandardPitch = this.isReturningToStandardPitch(f, f2);
-      if (this.godBridge.getValue()
-         && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != ClientManagers.rotationController.getPreviousRotation().pitch && !returningToStandardPitch)) {
+      float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+      boolean settlingOnGodBridgePitch = !this.godBridgeResetting && Math.abs(f2 - this.getGodBridgePitch()) < Math.abs(previousPitch - this.getGodBridgePitch());
+      if (this.godBridge.getValue() && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != previousPitch && !settlingOnGodBridgePitch)) {
          this.resetGodBridgeState();
       }
 
@@ -4238,7 +4097,6 @@ public class Scaffold
             this.lastRightClickTimer.reset();
             this.lastPlaceTimer.reset();
             flag2 = false;
-            this.onGodBridgeBlockPlaced();
             this.moonWalkEdgeExpandDist = -DefaultRandomGenerator.instance.nextDouble(this.moonWalkStartDistToBlock.getMinValue(), this.moonWalkStartDistToBlock.getMaxValue());
             this.ticksSinceLastPlace = 0;
             this.postPlacementStrafeTicks.nextValue();
