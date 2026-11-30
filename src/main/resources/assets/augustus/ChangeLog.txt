@@ -1,3 +1,21 @@
+b4.23.6 (30.11.2026):
+-added Style setting to ClickGui with Modern and Classic options
+-added TimerRangeV3 module (experimental, not recommended for now)
+-added RoundFactor to ArrayList
+-added LouF cape to CustomCape
+-renamed TimerRangeV2Fix to TimerRangeFix in KillAura, it now works with both TimerRangeV2 and TimerRangeV3
+-improved hit timing detection in MoreKB
+-reworked Discord RPC, it now reconnects reliably and shows the real server address
+-fixed Scaffold not being able to start building from partial blocks and aiming incorrectly at slab edges
+-fixed client commands being blocked by Baritone
+-fixed failing client commands being sent to public chat
+-fixed the selected config being randomly reset
+-fixed MotionBlur freezing the image at 100% and being replaced when switching camera perspective
+-fixed NoDiscordRPC not stopping Rich Presence
+-fixed the changelog not displaying correctly
+-removed Credits tab from the client menu
+-removed Fernan's Altshop button from the Alt Manager
+
 b4.23.5 (29.11.2026):
 -fixed Shadow rendering slightly higher than the element it belongs to
 -fixed Tracers crashing the game when toggled
