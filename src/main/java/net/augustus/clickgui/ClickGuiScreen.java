@@ -4,6 +4,7 @@ import net.augustus.ClientManagers;
 import net.augustus.clickgui.components.TextFieldComponent;
 import net.augustus.events.listeners.GuiScaleListener;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
+import net.augustus.modules.render.ClickGui;
 import net.augustus.render.RenderUtil;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.ui.UiIconResources;
@@ -12,6 +13,7 @@ import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.GlStateSaver;
 import net.augustus.utils.render.ShaderRenderPass;
+import net.augustus.utils.shader.RoundRectShader;
 import java.awt.Color;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
@@ -35,6 +37,11 @@ public class ClickGuiScreen extends GuiScreen {
 
    private boolean isMouseOver(int n, int n2, int n3, int n4, int n5, int n6) {
       return n5 >= n && n6 >= n2 && n5 < n + n3 && n6 < n2 + n4;
+   }
+
+   private boolean isOverOpenWindow(int mouseX, int mouseY) {
+      return this.mainWindow.isVisible() && this.isMouseOver(this.mainWindow.getX(), this.mainWindow.getY(), this.mainWindow.getWidth(), this.mainWindow.getHeight(), mouseX, mouseY)
+         || this.configPanel.isVisible() && this.isMouseOver(this.configPanel.getX(), this.configPanel.getY(), this.configPanel.getWidth(), this.configPanel.getHeight(), mouseX, mouseY);
    }
 
    @Override
@@ -98,72 +105,27 @@ public class ClickGuiScreen extends GuiScreen {
       this.centerY = (int)((float)this.framebufferHeight / 2.0F);
       byte b = 6;
       if (!this.mainWindow.isFullScreen() && !this.configPanel.isFullScreen()) {
-         BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.clickGui.clickGui.isBlurActive(), ClientManagers.moduleManager.clickGui.clickGui.isShadowActive());
-         Color color = new Color(40, 39, 39, MathHelper.clamp_int((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255));
-         BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderDockBackgroundPass(b, shaderRenderPass));
-         if (this.isMouseOver(this.centerX - 43 - b, (byte)0, (byte)42, 37 + b, mouseX, mouseY)) {
-            int x = this.configPanel.getX();
-            int y = this.configPanel.getY();
-            int width2 = this.configPanel.getWidth();
-            if (!this.isMouseOver(x, y, width2, this.configPanel.getHeight(), mouseX, mouseY) || !this.configPanel.isVisible()) {
-               int x2 = this.mainWindow.getX();
-               y = this.mainWindow.getY();
-               width2 = this.mainWindow.getWidth();
-               if (!this.isMouseOver(x2, y, width2, this.mainWindow.getHeight(), mouseX, mouseY) || !this.mainWindow.isVisible()) {
-                  RenderUtil.drawRoundedRect2(
-                     (float)(this.centerX - 43 - b),
-                     0.0F,
-                     (float)(this.centerX - 1),
-                     (float)(37 + b),
-                     (float)b,
-                     1,
-                     false,
-                     false,
-                     true,
-                     false,
-                     new Color(237, 66, 69, MathHelper.clamp_int((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
-                  );
-               }
-            }
-         }
-
-         if (this.isMouseOver(this.centerX + 1, (byte)0, (byte)42, 37 + b, mouseX, mouseY)) {
-            int x3 = this.configPanel.getX();
-            int y2 = this.configPanel.getY();
-            int width3 = this.configPanel.getWidth();
-            if (!this.isMouseOver(x3, y2, width3, this.configPanel.getHeight(), mouseX, mouseY) || !this.configPanel.isVisible()) {
-               int x4 = this.mainWindow.getX();
-               y2 = this.mainWindow.getY();
-               width3 = this.mainWindow.getWidth();
-               if (!this.isMouseOver(x4, y2, width3, this.mainWindow.getHeight(), mouseX, mouseY) || !this.mainWindow.isVisible()) {
-                  RenderUtil.drawRoundedRect2(
-                     (float)(this.centerX + 1),
-                     0.0F,
-                     (float)(this.centerX + 43 + b),
-                     (float)(37 + b),
-                     (float)b,
-                     1,
-                     false,
-                     false,
-                     false,
-                     true,
-                     new Color(237, 66, 69, MathHelper.clamp_int((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
-                  );
-               }
-            }
-         }
-
-         if (ClientManagers.moduleManager.clickGui.outline.getValue()) {
-            RenderUtil.drawRoundedRectOutline2(
-               (float)(this.centerX - 43 - b),
-               (float)(-b),
-               (float)(this.centerX + 43 + b),
-               (float)(37 + b),
-               (float)b,
-               1,
-               1,
-               color
-            );
+         boolean overWindow = this.isOverOpenWindow(mouseX, mouseY);
+         boolean leftHovered = !overWindow && this.isMouseOver(this.centerX - 43 - b, (byte)0, (byte)42, 37 + b, mouseX, mouseY);
+         boolean rightHovered = !overWindow && this.isMouseOver(this.centerX + 1, (byte)0, (byte)42, 37 + b, mouseX, mouseY);
+         if (ClientManagers.moduleManager.clickGui.isClassicStyle()) {
+            this.drawClassicDock(b, leftHovered, rightHovered);
+         } else {
+            int face = 0xFF000000 | ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
+            int hover = new Color(237, 66, 69).getRGB();
+            RoundRectShader.getInstance()
+               .drawButtonSurface(
+                  (float)(this.centerX - 43 - b),
+                  (float)(-b),
+                  (float)(86 + b * 2),
+                  (float)(37 + b * 2),
+                  0.0F,
+                  this.mainWindow.frameRadius(),
+                  1.0F,
+                  true,
+                  leftHovered ? hover : face,
+                  rightHovered ? hover : face
+               );
          }
 
          int n21 = this.centerX - 36 - 7;
@@ -204,6 +166,30 @@ public class ClickGuiScreen extends GuiScreen {
       this.mainWindow.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       this.configPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+   }
+
+   private void drawClassicDock(int n, boolean leftHovered, boolean rightHovered) {
+      ClickGui clickGui = ClientManagers.moduleManager.clickGui;
+      int alpha = MathHelper.clamp_int((int)clickGui.alpha.getValue(), 0, 255);
+      BlurShadowManager.enableOneShotPass(clickGui.clickGui.isBlurActive(), clickGui.clickGui.isShadowActive());
+      BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderDockBackgroundPass(n, shaderRenderPass));
+      if (leftHovered) {
+         RenderUtil.drawRoundedRect2(
+            (float)(this.centerX - 43 - n), 0.0F, (float)(this.centerX - 1), (float)(37 + n), (float)n, 1, false, false, true, false, new Color(237, 66, 69, alpha)
+         );
+      }
+
+      if (rightHovered) {
+         RenderUtil.drawRoundedRect2(
+            (float)(this.centerX + 1), 0.0F, (float)(this.centerX + 43 + n), (float)(37 + n), (float)n, 1, false, false, false, true, new Color(237, 66, 69, alpha)
+         );
+      }
+
+      if (clickGui.outline.getValue()) {
+         RenderUtil.drawRoundedRectOutline2(
+            (float)(this.centerX - 43 - n), (float)(-n), (float)(this.centerX + 43 + n), (float)(37 + n), (float)n, 1, 1, new Color(40, 39, 39, alpha)
+         );
+      }
    }
 
    private void renderDockBackgroundPass(int n, ShaderRenderPass shaderRenderPass) {

@@ -4,6 +4,7 @@ import net.augustus.ClientManagers;
 import net.augustus.config.ClientSettingsConfigFile;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.font.FontManager;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.render.RenderUtil;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.property.BooleanProperty;
@@ -12,6 +13,7 @@ import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
+import net.augustus.utils.shader.RoundRectShader;
 import java.awt.Color;
 import java.io.IOException;
 import net.augustus.modules.AbstractFeature;
@@ -114,19 +116,22 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
          n -= this.getX();
          n2 -= this.getY();
          GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
+         float radius = this.frameRadius();
          BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.clickGui.clickGui.isBlurActive(), clickGui.clickGui.isShadowActive());
          int colorInt = clickGui.backgroundColor.getColorInt((byte)0);
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(colorInt, clickGui, shaderRenderPass));
          int colorInt2 = clickGui.headerColor.getColorInt((byte)0);
          if (!this.isFullScreen() && clickGui.backgroundColor.getAlpha() > 0) {
-            RenderUtil.drawResizeCornerTriangle((float)(this.getWidth() - 20), (float)(this.getHeight() - 20), (float)this.getWidth(), (float)this.getHeight(), this.isFullScreen() ? 0.0F : (float)this.cornerRadius, (byte)1, ColorUtil.applyAlphaMask(colorInt2, 80));
+            RenderUtil.drawResizeCornerTriangle((float)(this.getWidth() - 20), (float)(this.getHeight() - 20), (float)this.getWidth(), (float)this.getHeight(), radius, (byte)1, ColorUtil.applyAlphaMask(colorInt2, 80));
          }
 
+         if (!this.isFullScreen() && clickGui.outline.getValue() && !clickGui.isClassicStyle()) {
+            RoundRectShader.getInstance().drawButtonSurface(0.0F, 0.0F, (float)this.getWidth(), (float)this.getHeight(), radius, radius, 1.0F, false, 0, 0);
+         }
+
+         this.drawHeader(radius, colorInt2);
          int colorInt3 = clickGui.textColor.getColorInt((byte)0);
          int n8 = RenderUtil.adjustColorBrightness(colorInt3, 0.1);
-         float width3 = (float)this.getWidth();
-         float f8 = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
-         RenderUtil.drawTopRoundedRect(0.0F, 0.0F, width3, 30.0F, f8, (byte)1, colorInt2);
          int n9 = this.getWidth() - 46;
          int n11 = this.isMouseOver(n9, (byte)0, (byte)46, (byte)30, n, n2) ? n8 : colorInt3;
          n9 = this.getWidth() - 92;
@@ -135,7 +140,7 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
          int n15 = this.isMouseOver(n9, (byte)0, (byte)45, (byte)30, n, n2) ? n8 : colorInt3;
          n9 = this.getWidth() - 46;
          if (this.isMouseOver(n9, (byte)0, (byte)46, (byte)30, n, n2)) {
-            RenderUtil.drawTopRightRoundedRect((float)(this.getWidth() - 46), 0.0F, (float)this.getWidth(), 30.0F, (float)this.cornerRadius, 1, new Color(237, 66, 69));
+            RenderUtil.drawTopRightRoundedRect((float)(this.getWidth() - 46), 0.0F, (float)this.getWidth(), 30.0F, radius, 1, new Color(237, 66, 69));
          }
 
          int n17 = RenderUtil.adjustColorBrightness(colorInt2, (double)0.05F);
@@ -247,21 +252,43 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
       return n5 >= n && n6 >= n2 && n5 < n + n3 && n6 < n2 + n4 && this.isVisible();
    }
 
-   private void renderBackgroundPass(int n, ClickGui clickGui, ShaderRenderPass shaderRenderPass) {
-      if (shaderRenderPass != ShaderRenderPass.SHADOW) {
-         float width2 = (float)this.getWidth();
-         float height2 = (float)this.getHeight();
-         float f = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
-         float f5 = 0.0F;
-         RenderUtil.drawRoundedRect(0.0F, f5, width2, height2, f, (byte)1, n);
-      } else {
-         float width3 = (float)this.getWidth();
-         float height3 = (float)this.getHeight();
-         float f7 = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
-         int n3 = clickGui.clickGui.resolveShadowColor(ColorUtil.resolvePassColor(shaderRenderPass, n));
-         float f11 = 0.0F;
-         RenderUtil.drawRoundedRect(0.0F, f11, width3, height3, f7, (byte)1, n3);
+   private void renderBackgroundPass(int color, ClickGui clickGui, ShaderRenderPass pass) {
+      int passColor = pass == ShaderRenderPass.SHADOW ? clickGui.clickGui.resolveShadowColor(ColorUtil.resolvePassColor(pass, color)) : color;
+      RenderUtil.drawRoundedRect(0.0F, 0.0F, (float)this.getWidth(), (float)this.getHeight(), this.frameRadius(), (byte)1, passColor);
+   }
+
+   private void drawHeader(float radius, int color) {
+      if (ClientManagers.moduleManager.clickGui.isClassicStyle()) {
+         RenderUtil.drawTopRoundedRect(0.0F, 0.0F, (float)this.getWidth(), 30.0F, radius, (byte)1, color);
+         return;
       }
+
+      GL11.glEnable(GL11.GL_SCISSOR_TEST);
+      RenderUtil.scissorRectScaled((float)this.getX(), (float)this.getY(), (float)(this.getX() + this.getWidth()), (float)(this.getY() + this.getHeight()), 1.0);
+      RoundRectShader.getInstance().drawButtonSurface(0.0F, 0.0F, (float)this.getWidth(), 30.0F, radius, 0.0F, 1.0F, true, color, color);
+      GL11.glDisable(GL11.GL_SCISSOR_TEST);
+   }
+
+   // Classic draws its outline from the subclasses, after their separators, as Augustus did.
+   protected void drawClassicOutline() {
+      ClickGui clickGui = ClientManagers.moduleManager.clickGui;
+      if (!this.isFullScreen() && clickGui.outline.getValue() && clickGui.isClassicStyle()) {
+         RenderUtil.drawRoundedRectOutline(0.0F, 0.0F, (float)this.getWidth(), (float)this.getHeight(), (float)this.cornerRadius, 1, 1, clickGui.outlineColor.getColorInt((byte)0));
+      }
+   }
+
+   float frameRadius() {
+      if (this.isFullScreen()) {
+         return 0.0F;
+      }
+
+      if (ClientManagers.moduleManager.clickGui.isClassicStyle()) {
+         return (float)this.cornerRadius;
+      }
+
+      // RoundFactor is in GUI pixels and the ClickGui draws in screen pixels; never rounder than the 30 px header.
+      ClientSettings settings = ClientManagers.moduleManager.clientSettings;
+      return settings.roundedButtons.getValue() ? Math.min((float)settings.roundFactor.getValue() * (float)new ScaledResolution(mc).getScaleFactor(), 15.0F) : 0.0F;
    }
 
    public void setWindowY(int n) {

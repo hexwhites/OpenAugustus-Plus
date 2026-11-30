@@ -3,8 +3,6 @@ package net.minecraft.client.multiplayer;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import net.augustus.Augustus;
-import net.augustus.discord.DiscordRpcManager;
 import net.augustus.ui.account.AccountAuthenticator;
 import net.augustus.viaversion.ViaAugustus;
 import net.minecraft.client.gui.GuiDisconnected;
@@ -242,7 +240,6 @@ public class GuiConnecting extends GuiScreen {
 
             GuiConnecting.accessNetworkManager(this.guiConnecting).sendPacket(new C00PacketLoginStart(GuiConnecting.getMcForUnknownHost(this.guiConnecting).getSession().getProfile()));
             AccountAuthenticator.recordServerConnection(Minecraft.getMinecraft().session.getUsername(), this.ip + (this.port == 25565 ? "" : ":" + this.port));
-            Augustus.getInstance().getDiscordRpcManager().updatePresence("Maybe cheating on " + ip, "Cheating");
             GuiConnecting.addConnectionStatus(ConnectionStatus.WAITING_FOR_RESPONSE);
          } catch (UnknownHostException e) {
             if (GuiConnecting.accessCancel(this.guiConnecting)) {

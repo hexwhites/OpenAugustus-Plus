@@ -8,9 +8,7 @@ import java.util.List;
 import net.augustus.modules.misc.ClientSettings;
 import net.augustus.viaversion.MultiplayerProtocolMenu;
 import net.augustus.ui.multiplayer.ServerListHost;
-import net.augustus.discord.DiscordRpcManager;
 import net.augustus.ui.account.AccountEntry;
-import net.augustus.Augustus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
@@ -72,9 +70,6 @@ public class GuiMultiplayer extends GuiScreen implements ServerListHost, GuiYesN
    @Override
    public void initGui() {
       MultiplayerProtocolMenu.getSidebar().initSidebar();
-      DiscordRpcManager discordRpcManager = Augustus.getInstance().getDiscordRpcManager();
-      String str = "Multiplayer Menu";
-      discordRpcManager.updatePresence("Idle", str);
       Keyboard.enableRepeatEvents(true);
       this.buttonList.clear();
       if (!this.initialized) {

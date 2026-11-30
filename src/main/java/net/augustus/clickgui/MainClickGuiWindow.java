@@ -152,13 +152,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          GL11.glDisable(3089);
          RenderUtil.drawLine2(200, 90, this.getWidth(), 90, 3.0F, colorInt);
          RenderUtil.drawLine2(200, 30, 200, this.getHeight(), 3.0F, colorInt);
-         if (!this.isFullScreen() && ClientManagers.moduleManager.clickGui.outline.getValue()) {
-            float width2 = (float)this.getWidth();
-            float height2 = (float)this.getHeight();
-            float f2 = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
-            RenderUtil.drawRoundedRectOutline(0.0F, 0.0F, width2, height2, f2, 1, 1, ClientManagers.moduleManager.clickGui.outlineColor.getColorInt((byte)0));
-         }
-
+         this.drawClassicOutline();
          GL11.glEnable(3089);
          RenderUtil.scissorRectScaled(
             (float)this.getX(),

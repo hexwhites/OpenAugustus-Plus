@@ -25,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
 
 public class ClickGui extends Module implements DownloadTerrainListener, TickListener {
+   public final StringValue style;
    public final StringValue sorting;
    public BooleanValue germanMode;
    public final BooleanValue openInInventory;
@@ -47,6 +48,7 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
 
    public ClickGui() {
        super("ClickGui", "KlickbareGrafischeBenutzeroberfläche", Color.BLACK, Categorys.RENDER);
+      this.style = new StringValue(this, "Style", "Modern", new String[]{"Modern", "Classic"});
       StringValue booleansSetting = new StringValue(this, "Sorting", "Alphabet", new String[]{"Random", "Length", "Alphabet"});
       SettingChangeListener listener = () -> this.sortCategoryModules();
       this.sorting = (StringValue)booleansSetting.withChangeListener(listener);
@@ -83,7 +85,7 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       colors2 = this.colors;
       color3 = color2;
       str2 = "OutlineColor";
-      this.outlineColor = new ColorSetting(this, str2, color3, colors2);
+      this.outlineColor = (ColorSetting)new ColorSetting(this, str2, color3, colors2).withVisibility(() -> this.isClassicStyle());
       color2 = new Color(34, 34, 34);
       colors2 = this.colors;
       color3 = color2;
@@ -113,13 +115,16 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.setToggleSoundEnabled(false);
    }
 
+   public boolean isClassicStyle() {
+      return this.style.getSelectedValue().equals("Classic");
+   }
+
    @Override
    public void onEnable() {
       if (mc.currentScreen instanceof GuiContainer && !this.openInInventory.getValue()) {
          this.toggle();
       } else {
          Augustus.getInstance().getConfigManager().snapshotAll();
-         Augustus.getInstance().getDiscordRpcManager().start();
          if (mc.thePlayer != null && mc.theWorld != null) {
             if (mc.currentScreen != null) {
                mc.thePlayer.closeScreen();

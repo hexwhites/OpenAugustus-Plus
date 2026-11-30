@@ -1,13 +1,15 @@
 #version 120
 
 uniform vec2 halfSize;
-uniform float radius;
+uniform vec2 radius;
 uniform float unit;
-uniform vec4 face;
+uniform float shadow;
+uniform vec4 leftColor;
+uniform vec4 rightColor;
 
 float roundRect(vec2 p, float spread) {
     vec2 b = halfSize + spread;
-    float r = clamp(radius + spread, 0.0, min(b.x, b.y));
+    float r = clamp((p.y < 0.0 ? radius.x : radius.y) + spread, 0.0, min(b.x, b.y));
     vec2 q = abs(p) - b + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
@@ -22,14 +24,15 @@ vec4 layer(vec3 color, float alpha) {
 
 void main() {
     vec2 p = gl_TexCoord[0].xy;
+    vec4 face = p.x < 0.0 ? leftColor : rightColor;
     float px = max(fwidth(p.x), 0.0001);
     float d = roundRect(p, 0.0);
     float body = clamp(0.5 - d / px, 0.0, 1.0);
 
     float nearBlur = 2.0 * unit;
     float farBlur = 8.0 * unit;
-    float nearShadow = 0.5 * (1.0 - smoothstep(-nearBlur, nearBlur, roundRect(p - vec2(0.0, unit), 0.0)));
-    float farShadow = 0.35 * (1.0 - smoothstep(-farBlur, farBlur, roundRect(p - vec2(0.0, 4.0 * unit), -2.0 * unit)));
+    float nearShadow = shadow * 0.5 * (1.0 - smoothstep(-nearBlur, nearBlur, roundRect(p - vec2(0.0, unit), 0.0)));
+    float farShadow = shadow * 0.35 * (1.0 - smoothstep(-farBlur, farBlur, roundRect(p - vec2(0.0, 4.0 * unit), -2.0 * unit)));
 
     float top = body * clamp(0.5 + roundRect(p - vec2(0.0, unit), 0.0) / px, 0.0, 1.0);
     float left = body * clamp(0.5 + roundRect(p - vec2(unit, 0.0), 0.0) / px, 0.0, 1.0);

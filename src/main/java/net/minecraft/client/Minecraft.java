@@ -71,7 +71,6 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.RawMouseHelper;
 import net.augustus.events.ClickButtonType;
 import net.augustus.events.listeners.KeyListener;
-import net.augustus.discord.DiscordRpcManager;
 import net.augustus.utils.render.ResizableFramebuffer;
 import net.augustus.events.TimerEventType;
 import net.augustus.events.listeners.LoadWorldListener;
@@ -3282,6 +3281,7 @@ public class Minecraft implements IThreadListener {
 
       mc15.systemTime = getSystemTime();
       ToggleUtil.flushPendingToggles();
+      Augustus.getInstance().getDiscordRpcManager().onTick();
       if (Augustus.getInstance().getModuleManager().baritone.isToggled()) {
          for (IBaritone baritone6 : (Iterable<IBaritone>)(BaritoneAPI.getProvider().getAllBaritones())) {
             exitBlock106: {
@@ -7033,9 +7033,6 @@ public class Minecraft implements IThreadListener {
       networkManager.sendPacket(new C00Handshake(47, socketAddress.toString(), 0, EnumConnectionState.LOGIN));
       networkManager.sendPacket(new C00PacketLoginStart(this.getSession().getProfile()));
       this.myNetworkManager = networkManager;
-      DiscordRpcManager discordRpcManager = Augustus.getInstance().getDiscordRpcManager();
-      String str3 = "Ingame";
-      discordRpcManager.updatePresence("Playing lonely in singleplayer", str3);
    }
 
    public ListenableFuture addPriorityScheduledTask(Callable callable) {

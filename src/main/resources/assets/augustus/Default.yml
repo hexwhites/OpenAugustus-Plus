@@ -87,6 +87,10 @@ render:
     description: Provides a graphical user interface (GUI) for configuring and activating
       the different modules
     settings:
+      style: |
+        Selects the ClickGui look:
+        - Modern: The OpenAugustus+ look
+        - Classic: The original Augustus look
       sorting: |
         Sorts modules in ClickGui categories:
         - Random: Modules in their initialization order

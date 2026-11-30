@@ -207,13 +207,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          int colorInt = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
          RenderUtil.drawRect3(n3 * 3 - 1, 30, n3 * 3 + 1, this.getHeight(), colorInt);
          RenderUtil.drawRect3(0, 82, n3 * 3, 84, colorInt);
-         if (!this.isFullScreen() && ClientManagers.moduleManager.clickGui.outline.getValue()) {
-            float width2 = (float)this.getWidth();
-            float height2 = (float)this.getHeight();
-            float f2 = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
-            RenderUtil.drawRoundedRectOutline(0.0F, 0.0F, width2, height2, f2, 1, 1, ClientManagers.moduleManager.clickGui.outlineColor.getColorInt((byte)0));
-         }
-
+         this.drawClassicOutline();
          int colorInt2 = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          GL11.glEnable(3089);
          RenderUtil.scissorRectScaled(

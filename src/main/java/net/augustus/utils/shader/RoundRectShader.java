@@ -11,6 +11,7 @@ public class RoundRectShader {
    private boolean wasBlendEnabled;
    private boolean wasTexture2DEnabled;
    private final ShaderProgram shaderProgram;
+   private final ShaderProgram buttonProgram;
    private boolean wasAlphaEnabled;
    private static RoundRectShader instance;
 
@@ -44,6 +45,45 @@ public class RoundRectShader {
       float f, float f2, float f3, float f4, float f5, boolean flag, boolean flag2, boolean flag3, boolean flag4, Color color
    ) {
       this.drawRoundedRect2(f, f2, f3, f4, f5, flag, flag2, flag3, flag4, color.getRGB());
+   }
+
+   public void drawButtonSurface(
+      float x, float y, float width, float height, float topRadius, float bottomRadius, float unit, boolean shadow, int leftColor, int rightColor
+   ) {
+      boolean blend = GlStateManager.isBlendEnabled();
+      boolean alpha = GlStateManager.isAlphaEnabled();
+      boolean texture = GlStateManager.isTexture2DEnabled();
+      GlStateManager.enableBlend();
+      GlStateManager.disableAlpha();
+      GlStateManager.disableTexture2D();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      this.buttonProgram.bind();
+      this.buttonProgram.setUniform2f("halfSize", width / 2.0F, height / 2.0F);
+      this.buttonProgram.setUniform2f("radius", topRadius, bottomRadius);
+      this.buttonProgram.setUniform1f("unit", unit);
+      this.buttonProgram.setUniform1f("shadow", shadow ? 1.0F : 0.0F);
+      this.setButtonColor("leftColor", leftColor);
+      this.setButtonColor("rightColor", rightColor);
+      this.drawQuad(x, y, width, height);
+      this.buttonProgram.unbind();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+      if (texture) {
+         GlStateManager.enableTexture2D();
+      }
+
+      if (alpha) {
+         GlStateManager.enableAlpha();
+      }
+
+      if (!blend) {
+         GlStateManager.disableBlend();
+      }
+
+      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+   }
+
+   private void setButtonColor(String name, int color) {
+      this.buttonProgram.setUniform4f(name, (float)(color >> 16 & 0xFF) / 255.0F, (float)(color >> 8 & 0xFF) / 255.0F, (float)(color & 0xFF) / 255.0F, (float)(color >>> 24) / 255.0F);
    }
 
    private void pushGlState() {
@@ -141,6 +181,7 @@ public class RoundRectShader {
 
       try {
          this.shaderProgram = new ShaderProgram(RenderSystemAssetLoader.loadAssetString("roundrect.vert"), RenderSystemAssetLoader.loadAssetString("roundrect.frag"));
+         this.buttonProgram = new ShaderProgram(RenderSystemAssetLoader.loadAssetString("button.vert"), RenderSystemAssetLoader.loadAssetString("button.frag"));
          System.out.println("[RoundRectShader] Shader loaded successfully!");
       } catch (Exception e) {
          System.err.println("[RoundRectShader] Failed to load shader:");
