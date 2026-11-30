@@ -9,7 +9,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
-
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.modules.render.Line;
@@ -24,6 +25,7 @@ import net.augustus.settings.WeaponFilterSettings;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.LookDownDisableSettings;
 import net.augustus.utils.ActionRateAccumulator;
+import net.augustus.render.RenderPassTask;
 import net.augustus.settings.options.KillAuraActiveSlotOption;
 import net.augustus.events.listeners.MouseMoveListener;
 import net.augustus.utils.rotation.HitboxAngleUtil;
@@ -52,8 +54,10 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.events.listeners.MoveListener;
 import net.augustus.events.listeners.LoadWorldListener;
+import net.augustus.utils.combat.EntityTargetFilter;
 import net.augustus.events.EventLoadWorld;
 import net.augustus.utils.TuplePair;
+import net.augustus.utils.rotation.RotationController;
 import net.augustus.events.listeners.MoveEntityListener;
 import net.augustus.modules.combat.killaura.HysteresisRangeTracker;
 import net.augustus.utils.world.BlockUtil;
@@ -250,7 +254,7 @@ public class KillAura
    public final BooleanValue smartAimEntityCheck;
    public final BooleanValue advancedRots;
    public final BooleanValue advancedRotsNotAtTarget;
-   public final BooleanValue timerRangeFix;
+   public final BooleanValue timerRangeV2Fix;
    public final BooleanValue interpolation;
    public final BooleanValue lockView;
    public final BooleanValue stopRotationInsideTarget;
@@ -625,7 +629,7 @@ public class KillAura
       BooleanValue advancedRots2 = this.advancedRots;
       this.advancedRots.getClass();
       this.advancedRotsNotAtTarget = (BooleanValue)booleanValue14.withVisibility(() -> advancedRots2.getValue());
-      this.timerRangeFix = new BooleanValue(this, "TimerRangeFix", false, this.rotations);
+      this.timerRangeV2Fix = new BooleanValue(this, "TimerRangeV2Fix", false, this.rotations);
       this.interpolation = new BooleanValue(this, "Interpolation", false, this.rotations);
       this.lockView = new BooleanValue(this, "LockView", false, this.rotations);
       this.stopRotationInsideTarget = new BooleanValue(this, "StopRotationInsideTarget", false, this.rotations);
@@ -977,6 +981,7 @@ public class KillAura
    public void onSilentSlot() {
       this.ticksSinceBugBlockSwitch++;
       if (this.canOperate()
+         && !ClientManagers.moduleManager.clutch.isActivelyClutching()
          && this.target != null
          && this.blockMode.getSelectedValue().equals("Bug")
          && mc.thePlayer.getHeldItem() != null
@@ -1158,7 +1163,7 @@ public class KillAura
 
                if (!this.inInv.getValue()) {
                   this.currentRotation = ClientManagers.rotationController.getPreviousRotation();
-                  if (!this.noRotation.getValue()) {
+                  if (!this.noRotation.getValue() && !ClientManagers.moduleManager.clutch.isActivelyClutching()) {
                      ClientManagers.rotationController.requestRotation(this.currentRotation, this.getRotationPriority(), this);
                   }
 
@@ -1327,7 +1332,7 @@ public class KillAura
                this.minDistanceToBestVecCalculation.getSelectedValue(),
                this.stopRotationInsideTarget.getValue()
             );
-            if (!this.noRotation.getValue()) {
+            if (!this.noRotation.getValue() && !ClientManagers.moduleManager.clutch.isActivelyClutching()) {
                ClientManagers.rotationController.requestRotation(rotation2, this.getRotationPriority(), this);
             }
 
@@ -1498,7 +1503,7 @@ public class KillAura
       }
 
       this.lastObjectMouseOver = mc.objectMouseOver;
-      if (this.target != null && this.canOperate() && !BlockUtil.isScaffoldActiveAndValid()) {
+      if (this.target != null && this.canOperate() && !BlockUtil.isScaffoldActiveAndValid() && !ClientManagers.moduleManager.clutch.isActivelyClutching()) {
          switch (this.blockMode.getSelectedValue()) {
             case "Spam":
             case "Post":
@@ -1515,7 +1520,7 @@ public class KillAura
       }
 
       this.tickCounter.increment();
-      if (this.target != null && this.canOperate() && !BlockUtil.isScaffoldActiveAndValid()) {
+      if (this.target != null && this.canOperate() && !BlockUtil.isScaffoldActiveAndValid() && !ClientManagers.moduleManager.clutch.isActivelyClutching()) {
          String selectedValue = this.blockMode.getSelectedValue();
          byte b = -1;
          switch (selectedValue.hashCode()) {
@@ -1582,7 +1587,7 @@ public class KillAura
    @Override
    public void onClick(EventClick event) {
       this.attackedThisTick = false;
-      if ((this.hasRotationControl() || this.noRotation.getValue()) && (!ClientManagers.moduleManager.autoGapple.isToggled() || ClientManagers.moduleManager.autoGapple.getGappleSlot() == -1) && this.canOperate()) {
+      if ((this.hasRotationControl() || this.noRotation.getValue()) && !ClientManagers.moduleManager.clutch.isActivelyClutching() && (!ClientManagers.moduleManager.autoGapple.isToggled() || ClientManagers.moduleManager.autoGapple.getGappleSlot() == -1) && this.canOperate()) {
          exitBlock: {
             if (this.target != null && (mc.getTicksWithoutScreen() > this.delayClicksAfterClosingGuiScreen.getLastIntValue() && mc.currentScreen == null || this.inInv.getValue())) {
                if (!this.isRespawnDelayActive(this.delayClicksAfterRespawn) || this.inInv.getValue()) {
@@ -1661,7 +1666,7 @@ public class KillAura
          this.disableGrimRange();
       }
 
-      if (this.target != null && (ClientManagers.rotationController.getCurrentPriority() >= this.getRotationPriority() || this.noRotation.getValue())) {
+      if (this.target != null && !ClientManagers.moduleManager.clutch.isActivelyClutching() && (ClientManagers.rotationController.getCurrentPriority() >= this.getRotationPriority() || this.noRotation.getValue())) {
          float rotationYaw = mc.thePlayer.rotationYaw;
          float rotationPitch = mc.thePlayer.rotationPitch;
          if (this.noRotation.getValue()) {
