@@ -110,7 +110,7 @@ public abstract class Entity extends EntityFirework implements ICommandSender {
    public float distanceWalkedOnStepModified;
    public float fallDistance;
    public float clientFallDistance;
-   private int nextStepDistance;
+   public int nextStepDistance;
    public double lastTickPosX;
    public double lastTickPosY;
    public double lastTickPosZ;
@@ -120,7 +120,7 @@ public abstract class Entity extends EntityFirework implements ICommandSender {
    public Random rand;
    public int ticksExisted;
    public int fireResistance;
-   private int fire;
+   public int fire;
    public boolean inWater;
    public int hurtResistantTime;
    public boolean firstUpdate;

@@ -12,6 +12,7 @@ import java.util.function.BiFunction;
 
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.TimerRangeV3;
 import net.augustus.modules.render.Line;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.EntityCollidablePredicate;
@@ -2354,6 +2355,10 @@ public class KillAura
    }
 
    private void performAttacks(int n, EventClick event) {
+      if (TimerRangeV3.isWorking()) {
+         return;
+      }
+
       if (this.activeAttackMode.equals("Multi")) {
          if (n > 0) {
             List list = this.findTargetsInRange(this.preAimRangeTracker.getCurrentThreshold());

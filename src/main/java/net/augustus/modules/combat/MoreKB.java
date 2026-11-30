@@ -4,6 +4,7 @@ import net.minecraft.util.MovingObjectPosition;
 import java.awt.Color;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.TimerRangeV3;
 import net.augustus.events.EventPacket;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.events.EventOrientCamera;
@@ -322,7 +323,9 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          }
       }
 
-      this.ticksSinceHit++;
+      if (!TimerRangeV3.teleporting) {
+         this.ticksSinceHit++;
+      }
    }
 
    private EntityLivingBase findTarget() {
