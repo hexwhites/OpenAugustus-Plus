@@ -936,6 +936,10 @@ public abstract class Entity extends EntityFirework implements ICommandSender {
       return this.boundingBox;
    }
 
+   public AxisAlignedBB getExpandedBoundingBox() {
+      return this.boundingBox.expand(0.1D, 0.1D, 0.1D);
+   }
+
    public boolean isInvisibleToPlayer(EntityPlayer player) {
       return !player.isSpectator() && this.isInvisible();
    }

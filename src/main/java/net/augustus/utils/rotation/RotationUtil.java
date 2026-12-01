@@ -1627,7 +1627,7 @@ public class RotationUtil implements MC {
 
          TimerRangeV2 timerRangeV2 = Augustus.getInstance().getModuleManager().timerRangeV2;
          if ((timerRangeV2.hasPredictedTargetBox() || TimerRangeV3.needSnap()) && ClientManagers.moduleManager.killAura.timerRangeFix.getValue()) {
-            Vec3 nearestPointInBox = getNearestPointInBox(TimerRangeV3.needSnap() ? entity.getEntityBoundingBox().expand(0.1D, 0.1D, 0.1D) : timerRangeV2.getPredictedTargetBox());
+            Vec3 nearestPointInBox = getNearestPointInBox(entity.getExpandedBoundingBox());
             Vec3 vec10 = new Vec3(mc.thePlayer.posX, mc.thePlayer.posY + (double)mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ);
             Rotation rotation8 = new Rotation(f, f2);
             float f26 = 180.0F;
