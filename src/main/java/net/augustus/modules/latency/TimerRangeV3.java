@@ -1,172 +1,152 @@
 package net.augustus.modules.latency;
 
 import java.awt.Color;
-import java.util.ArrayList;
+import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import net.augustus.ClientManagers;
+import net.augustus.events.EventBestClickTiming;
+import net.augustus.events.EventPostTick;
+import net.augustus.events.EventRunGameLoop;
+import net.augustus.events.EventRunTick;
+import net.augustus.events.listeners.BestClickTimingListener;
+import net.augustus.events.listeners.PostTickListener;
+import net.augustus.events.listeners.RunGameLoopListener;
+import net.augustus.events.listeners.RunTickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.modules.latency.helper.TimerRangeV4State;
-import net.augustus.events.EventGameLoop;
-import net.augustus.events.EventMoveInput;
-import net.augustus.events.MoveInputStage;
-import net.augustus.events.listeners.GameLoopListener;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
+import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatTargetUtil;
+import net.augustus.utils.combat.EntityTargetSelector;
+import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.player.PlayerUtil;
+import net.augustus.utils.rotation.RotationUtil;
+import net.augustus.utils.simulation.SimulatedPlayer;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 
-public class TimerRangeV3 extends Module implements GameLoopListener {
-   public final DoubleValue maxTicks;
-   public final DoubleValue maxTargetHurtTime;
-   public final DoubleValue partialTicks;
-   public final DoubleValue additionalTicks;
-   public final DoubleValue threshold;
-   public final DoubleValue tickDelay;
-   public final StringValue snapConditions;
-   public final BooleanValue debug;
-   private final TimeHelper tickDelayTimer;
-   private TimerRangeV4State timerRangeV4State;
-   private int plannedTeleportTicks;
-   private int plannedAdditionalTicks;
+public class TimerRangeV3 extends Module implements RunGameLoopListener, BestClickTimingListener, PostTickListener, RunTickListener {
+   public final DoubleValue maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0);
+   public final DoubleValue maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0);
+   public final DoubleValue partialTicks = new DoubleValue(this, "PartialTicks", 1.0, 0.0, 2.5, 1);
+   public final DoubleValue additionalTicks = new DoubleValue(this, "AdditionalTicks", 1.0, 0.0, 5.0, 0);
+   public final DoubleValue threshold = new DoubleValue(this, "Threshold", 50.0, 0.0, 100.0, 0);
+   public final DoubleValue tickDelay = new DoubleValue(this, "TickDelay", 0.0, 0.0, 20.0, 0);
+   public final StringValue snapConditions = new StringValue(this, "SnapConditions", "ToClick", new String[]{"ToClick", "ToTeleport"});
+   public final BooleanValue debug = new BooleanValue(this, "Debug", false);
+   public final SettingGroup targets = new SettingGroup(this, "Targets");
+   public final BooleanValue onlyWhileKillAura = new BooleanValue(this, "OnlyWhileKillAura", true, this.targets);
+   public final TargetSelectionSettings targetSelection = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.targets)
+      .withSorting()
+      .withVisibility(() -> !this.onlyWhileKillAura.getValue());
+   public final DoubleValue preAimRange = new DoubleValue(this, "PreAimRange", 4.0, 0.0, 15.0, 1, this.targets)
+      .visibleWhen(() -> !this.onlyWhileKillAura.getValue());
 
-   public static boolean teleporting = false;
-   public static boolean click = false;
+   public static boolean teleporting = false, click = false;
    public static int balance = 0;
+   int teleportTicks;
+
+   TimeHelper timer = new TimeHelper();
 
    public TimerRangeV3() {
       super("TimerRangeV3", "ZeitDistanzV3", new Color(23, 233, 123), Categorys.LATENCY);
-      this.maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0);
-      this.maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0);
-      this.partialTicks = new DoubleValue(this, "PartialTicks", 0.0, 0.0, 2.5, 1);
-      this.additionalTicks = new DoubleValue(this, "AdditionalTicks", 1.0, 0.0, 5.0, 0);
-      this.threshold = new DoubleValue(this, "Threshold", 50.0, 0.0, 100.0, 0);
-      this.tickDelay = new DoubleValue(this, "TickDelay", 0.0, 0.0, 20.0, 0);
-      this.snapConditions = new StringValue(this, "SnapConditions", "ToClick", new String[]{"ToClick", "ToTeleport"});
-      this.debug = new BooleanValue(this, "Debug", false);
-      this.tickDelayTimer = new TimeHelper();
-      this.timerRangeV4State = TimerRangeV4State.NOTHING;
-      this.plannedTeleportTicks = 0;
-      this.plannedAdditionalTicks = 0;
    }
 
+   private EntityLivingBase target;
+
    @Override
-   public void onEnable() {
-      this.timerRangeV4State = TimerRangeV4State.NOTHING;
-      this.plannedTeleportTicks = 0;
-      this.plannedAdditionalTicks = 0;
-      balance = 0;
-      click = false;
-      teleporting = false;
-   }
+   public void onEnable() {}
 
    @Override
    public void onDisable() {
-      this.timerRangeV4State = TimerRangeV4State.NOTHING;
-      this.plannedTeleportTicks = 0;
-      this.plannedAdditionalTicks = 0;
-      balance = 0;
-      click = false;
-      teleporting = false;
+      this.target = null;
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
    public void updateEventSubscriptions() {
-      this.toggleEventSubscription((byte) 16);
+      toggleEventSubscription(EventRunGameLoop.ID);
+      toggleEventSubscription(EventBestClickTiming.ID);
+      toggleEventSubscription(EventPostTick.ID);
+      toggleEventSubscription(EventRunTick.ID);
    }
 
    @Override
-   public void onGameLoop(EventGameLoop event) {
-      EntityLivingBase target = CombatTargetUtil.getActiveTarget();
-      event.setAllowSkipRender(false);
-      int elapsedTicks = event.getElapsedTicks();
+   public void onRunGameLoop(EventRunGameLoop event) {
+      if (balance > 0) {
+         mc.timer.renderPartialTicks = (float)partialTicks.getValue();
+      }
+   }
 
-      if (this.timerRangeV4State == TimerRangeV4State.TELEPORT) {
-         int planned = Math.max(1, this.plannedTeleportTicks);
-         event.setElapsedTicks(planned);
-         balance = planned + this.plannedAdditionalTicks;
-         click = true;
-         teleporting = false;
-         this.tickDelayTimer.reset();
-         this.timerRangeV4State = TimerRangeV4State.FREEZE;
-         if (this.debug.getValue()) {
-            this.sendChatMessage2("TeleportTicks " + planned + " Balance " + balance);
+   @Override
+   public void onBestClickTiming(EventBestClickTiming event) {
+      if (click) {
+         if (target != null && mc.objectMouseOver.entityHit == target) {
+            mc.clickMouse();
+            if (this.debug.getValue()) {
+               this.sendChatMessage2("Click");
+            }
          }
-      } else if (this.timerRangeV4State == TimerRangeV4State.FREEZE) {
-         if (balance > 0) {
-            event.setElapsedTicks(0);
-            event.setRenderPartialTicks((float)this.partialTicks.getValue());
-            event.setSkipRender(true);
-            if (target != null && target.hurtTime > 0) {
-               target.hurtTime = Math.max(0, target.hurtTime - elapsedTicks);
-            }
+         click = false;
+      }
+   }
 
-            balance = Math.max(0, balance - elapsedTicks);
-            if (balance == 0) {
-               this.timerRangeV4State = TimerRangeV4State.NOTHING;
-            }
-         } else {
-            this.timerRangeV4State = TimerRangeV4State.NOTHING;
-         }
-      } else if (elapsedTicks >= 1) {
-         if (click) {
-            if (target != null && mc.objectMouseOver != null && mc.objectMouseOver.entityHit == target) {
-               mc.leftClickCounter = 0;
-               mc.clickMouse();
-            }
-
-            click = false;
-         } else {
-            this.detectTeleport(target);
+   @Override
+   public void onPostTick(EventPostTick event) {
+      if (balance > 0) {
+         if (target != null && target.hurtTime > 0) {
+            target.hurtTime--;
          }
       }
    }
 
-   private void detectTeleport(EntityLivingBase target) {
-      if (target == null
-          || mc.thePlayer.motionX == 0.0 && mc.thePlayer.motionZ == 0.0
-          || target.hurtTime > this.maxTargetHurtTime.getValue()
-          || !this.tickDelayTimer.reached(this.tickDelay.getValue() * 50.0)) {
+   @Override
+   public void onRunTick(EventRunTick event) {
+      EntityLivingBase target = this.findTarget();
+      this.target = target;
+      this.targetSelection.setCurrentTarget(target);
+
+      if (teleporting)
+         return;
+
+      if (balance > 0) {
+         event.cancel();
+         balance--;
          return;
       }
 
-      Vec3 serverDelta = new Vec3(target.realPosX, target.realPosY, target.realPosZ).subtract(target.getPositionVector());
-      AxisAlignedBB box = target.getEntityBoundingBox().offset(serverDelta.xCoord, serverDelta.yCoord, serverDelta.zCoord).expand((double) target.getCollisionBorderSize(), (double) target.getCollisionBorderSize(), (double) target.getCollisionBorderSize());
-      if (this.getDistanceToBox(box) <= 3.0) {
+      teleportTicks = 0;
+
+      if (target == null) {
          return;
       }
 
-      int n = (int) this.maxTicks.getValue();
-      ArrayList trajectory = PlayerUtil.predictPlayerTrajectory(
-          n,
-          mc.thePlayer,
-          mc.thePlayer.posX,
-          mc.thePlayer.posY,
-          mc.thePlayer.posZ,
-          new EventMoveInput(
-              mc.thePlayer.movementInput.moveStrafe,
-              mc.thePlayer.movementInput.moveForward,
-              mc.thePlayer.movementInput.jump,
-              mc.thePlayer.movementInput.sneak,
-              MoveInputStage.PRE
-          )
-      );
-      int teleportTicks = 0;
-      double factor = this.threshold.getValue() / 100.0;
+      if (mc.thePlayer.motionX == 0 && mc.thePlayer.motionZ == 0)
+         return;
 
-      for (int times = 0; times <= n; times++) {
-         Vec3 eyes = this.getPredictedEyePosition(times, trajectory);
-         double distance = eyes.distanceTo(this.clampVecIntoBox(box, eyes));
-         if (distance < 2.0 + factor) {
+      AxisAlignedBB box = RotationUtil.getExpandedEntityBox(target)
+         .offset(target.serverPosX / 32.0D - target.posX, target.serverPosY / 32.0D - target.posY, target.serverPosZ / 32.0D - target.posZ);
+
+      if (target.hurtTime > maxTargetHurtTime.getValue() || PlayerUtil.getDistance(box) <= 3.0 || !timer.reached2((long)tickDelay.getValue() * 50L))
+         return;
+
+      SimulatedPlayer simulatedPlayer = SimulatedPlayer.fromClientPlayer(mc.thePlayer.movementInput, 1, mc.thePlayer.rotationYaw);
+
+      for (int times = 0; times <= maxTicks.getValue(); times++) {
+         double distance = PlayerUtil.getDistance(simulatedPlayer.getPosEyes(), box);
+         double factor = threshold.getValue() / 100D;
+
+         if (distance < 2.0D + factor) {
             break;
          }
 
-         if (distance > 3.0) {
+         if (distance > 3.0D) {
+            simulatedPlayer.tick();
             continue;
          }
 
@@ -174,55 +154,55 @@ public class TimerRangeV3 extends Module implements GameLoopListener {
          break;
       }
 
-      if (teleportTicks == 0) {
+      if (teleportTicks == 0)
          return;
-      }
 
       teleporting = true;
-      this.plannedTeleportTicks = teleportTicks;
-      this.plannedAdditionalTicks = (int) this.additionalTicks.getValue();
-      this.timerRangeV4State = TimerRangeV4State.TELEPORT;
-   }
+      balance = PlayerUtil.tick(teleportTicks, (int)additionalTicks.getValue());
 
-   private Vec3 getPredictedEyePosition(int times, ArrayList trajectory) {
-      if (times <= 0) {
-         return mc.thePlayer.getPositionEyes(1.0F);
-      } else {
-         Vec3 vec = (Vec3) trajectory.get(times - 1);
-         return new Vec3(vec.xCoord, vec.yCoord + (double) mc.thePlayer.getEyeHeight(), vec.zCoord);
+      if (balance > 0) {
+         timer.reset();
+         click = true;
+         if (this.debug.getValue()) {
+            this.sendChatMessage2("Teleport " + teleportTicks + " (" + balance + ")");
+         }
       }
+
+      teleporting = false;
    }
 
-   private Vec3 clampVecIntoBox(AxisAlignedBB box, Vec3 vec) {
-      return new Vec3(
-          MathHelper.clamp_double(vec.xCoord, box.minX, box.maxX),
-          MathHelper.clamp_double(vec.yCoord, box.minY, box.maxY),
-          MathHelper.clamp_double(vec.zCoord, box.minZ, box.maxZ)
-      );
-   }
+   private EntityLivingBase findTarget() {
+      EntityLivingBase activeTarget = CombatTargetUtil.getActiveTarget();
+      if (!this.onlyWhileKillAura.getValue() && activeTarget == null) {
+         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.theWorld.loadedEntityList);
+         entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
+         entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getValue());
+         ToDoubleFunction<Entity> toDoubleFunction = this.targetSelection.createTargetComparatorKey(
+            ClientManagers.rotationController.getPreviousRotation(),
+            ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0
+         );
+         Optional<Entity> optional = entityTargetSelector.sortBy(toDoubleFunction).findBest();
+         return optional.isPresent() && optional.get() instanceof EntityLivingBase ? (EntityLivingBase)optional.get() : null;
+      }
 
-   private double getDistanceToBox(AxisAlignedBB box) {
-      Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
-      return eyes.distanceTo(this.clampVecIntoBox(box, eyes));
+      return activeTarget;
    }
 
    public static boolean isWorking() {
-      return click || balance > 0 || teleporting;
+      return ClientManagers.moduleManager.timerRangeV3.isToggled() && (click || balance > 0 || teleporting);
    }
 
    public static boolean needSnap() {
-      TimerRangeV3 timerRangeV3 = ClientManagers.moduleManager.timerRangeV3;
+      if (!isWorking())
+         return false;
 
-      if (timerRangeV3.isToggled()) {
-         switch (timerRangeV3.snapConditions.getSelectedValue()) {
-            case "ToTeleport":
-               return teleporting || balance > 0;
-            case "ToClick":
-               return click;
-            default:
-               return false;
-         }
+      switch (ClientManagers.moduleManager.timerRangeV3.snapConditions.getSelectedValue()) {
+         case "ToTeleport":
+            return teleporting || balance > 0;
+         case "ToClick":
+            return click;
+         default:
+            return false;
       }
-      return false;
    }
 }
