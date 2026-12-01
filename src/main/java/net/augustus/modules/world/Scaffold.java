@@ -373,6 +373,7 @@ public class Scaffold
    private boolean wasCardinalDirection;
    private boolean safeWalkEdgeDetected;
    private boolean godBridgeJumpHeld;
+   private float godBridgeAxisYaw, godBridgeDrift;
    private int blocksPlacedSinceJump;
    private boolean yawRandomizationTriggered;
    private boolean pitchRandomizationTriggered;
@@ -2806,6 +2807,7 @@ public class Scaffold
          }
       }
 
+      if (this.godBridgeResetting) this.godBridgeAxisYaw = f;
       if (selectedValue.equals("Jump")) {
          f += (float)(mc.thePlayer.ticksExisted % 2 == 0 ? 1 : 0);
       }
@@ -3380,8 +3382,11 @@ public class Scaffold
 
       float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
       boolean settlingOnGodBridgePitch = !this.godBridgeResetting && Math.abs(f2 - this.getGodBridgePitch()) < Math.abs(previousPitch - this.getGodBridgePitch());
+      float godBridgeOffset = MathHelper.wrapAngleTo180_float(f - this.godBridgeAxisYaw);
       if (this.godBridge.getValue() && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != previousPitch && !settlingOnGodBridgePitch)) {
          this.resetGodBridgeState();
+      } else if (this.godBridge.getValue() && !this.godBridgeResetting && (this.godBridgeDrift += godBridgeOffset) * Math.signum(godBridgeOffset) > 13.0F) {
+         f -= Math.signum(godBridgeOffset) * (float)Math.pow(mc.gameSettings.mouseSensitivity * 0.6F + 0.2F, 3.0) * 1.2F;
       }
 
       ClientManagers.rotationController.requestRotation2(new float[]{f, f2}, (byte)-1, this, this.getRotationPriority());
