@@ -4,7 +4,7 @@ import net.augustus.settings.Setting;
 import java.util.ArrayList;
 
 public class ConfigManager {
-   public static final ArrayList CONFIG_FILES = new ArrayList();
+   public static final ArrayList<JsonConfigFile> CONFIG_FILES = new ArrayList<>();
    public final ModuleSettingsConfigSection moduleSettingsConfig;
    public final AccountConfigStorage accountConfig;
    public final ProxyConfigStorage proxyConfig;
@@ -26,7 +26,7 @@ public class ConfigManager {
    }
 
    public void loadAll() {
-      ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> {
+      CONFIG_FILES.forEach((JsonConfigFile jsonConfigFile) -> {
          if (jsonConfigFile.isAutoManaged()) {
             jsonConfigFile.load();
          }
@@ -34,7 +34,7 @@ public class ConfigManager {
    }
 
    public void saveAll() {
-      ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> saveConfigFile(jsonConfigFile));
+      CONFIG_FILES.forEach(ConfigManager::saveConfigFile);
    }
 
    private static void saveConfigFile(JsonConfigFile jsonConfigFile) {
@@ -44,7 +44,7 @@ public class ConfigManager {
    }
 
    public void snapshotAll() {
-      ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> snapshotConfigFile(jsonConfigFile));
+      CONFIG_FILES.forEach(ConfigManager::snapshotConfigFile);
    }
 
    private static void snapshotConfigFile(JsonConfigFile jsonConfigFile) {

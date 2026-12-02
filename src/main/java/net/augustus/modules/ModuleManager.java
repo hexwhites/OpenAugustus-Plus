@@ -585,7 +585,6 @@ public class ModuleManager {
       this.blockOverlay = new BlockOverlay();
       this.coordinates = new Coordinates();
       this.customHurtCam = new CustomHurtCam();
-      this.customName = new CustomName();
       this.antiInvisibles = new AntiInvisibles();
       this.fovArrows = new FovArrows();
       this.keyStrokes = new KeyStrokes();

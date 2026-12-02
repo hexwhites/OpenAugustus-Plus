@@ -26,7 +26,6 @@ import net.augustus.events.listeners.AttackEntityListener;
 import net.augustus.utils.UnaryFunction;
 import net.augustus.settings.options.MoreKbModeOption;
 import net.augustus.events.listeners.PacketListener;
-import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
@@ -231,7 +230,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          this.target = entity;
       }
 
-      if (this.target != null && this.target.hurtResistantTime == 20) {
+      if (this.target != null && this.target.hurtTime == 10) {
          this.legitResetDetected = false;
       }
 
@@ -245,11 +244,11 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          this.remainingResetTicks = 0;
       }
 
-      if (mc.thePlayer.hurtResistantTime == 20) {
+      if (mc.thePlayer.hurtTime == 10) {
          this.timeHelper.reset();
       }
 
-      if (this.target != null && this.target.hurtResistantTime == 20 && !this.isBacktrackTooFar() && this.isTargetAllowed()) {
+      if (this.target != null && this.target.hurtTime == 10 && !this.isBacktrackTooFar() && this.isTargetAllowed()) {
          this.activeMode = this.selectWeightedMode();
          this.sentStartSprintingPacket = false;
          if (((double)RotationUtil.getEntityLookAngleToPlayer(this.target)) <= this.fov.getValue() && (!this.onlyWhileKBItem.getValue() || EnchantmentHelper.getKnockbackModifier(mc.thePlayer) > 0)) {

@@ -9,7 +9,6 @@ import net.augustus.commands.impl.BindsCommand;
 import net.augustus.commands.impl.ClickerCommand;
 import net.augustus.commands.impl.ClientSpooferCommand;
 import net.augustus.commands.impl.CrashCommand;
-import net.augustus.commands.impl.CustomNameCommand;
 import net.augustus.commands.impl.DeathMessageCommand;
 import net.augustus.commands.impl.FriendCommand;
 import net.augustus.commands.impl.FuckerCommand;
@@ -35,11 +34,9 @@ import java.util.List;
 
 public class CommandManager implements ChatListener {
    public final AlertCommand alertCommand;
-   private List commands;
+   private final List<Command> commands = new ArrayList<>();
 
    public CommandManager() {
-       super();
-      this.commands = new ArrayList();
       EventManager.getEventBus().subscribe(5, this);
       this.commands.add(new BindCommand());
       this.commands.add(new BindsCommand());
@@ -50,7 +47,6 @@ public class CommandManager implements ChatListener {
       this.commands.add(new ClickerCommand());
       this.commands.add(new ArrayListSuffixCommand());
       this.commands.add(new KillMessageCommand());
-      this.commands.add(new CustomNameCommand());
       this.commands.add(new FriendCommand());
       this.commands.add(new VClipCommand());
       this.commands.add(new HClipCommand());
@@ -65,11 +61,6 @@ public class CommandManager implements ChatListener {
       this.commands.add(this.alertCommand = new AlertCommand());
       this.commands.add(new PanicCommand());
       this.commands.add(new ResetBindsCommand());
-      Augustus.getInstance().getClass();
-   }
-
-   public void setCommands(List list) {
-      this.commands = list;
    }
 
    public void onChat(EventChat event) {
@@ -83,7 +74,7 @@ public class CommandManager implements ChatListener {
       event.cancel();
       String[] strings = message.split(" ");
 
-      for (Command command : (Iterable<Command>)(this.getCommands())) {
+      for (Command command : this.getCommands()) {
          if (strings[0].equalsIgnoreCase(command.getCommand())) {
             try {
                command.commandAction(strings, message);
@@ -98,7 +89,7 @@ public class CommandManager implements ChatListener {
       }
    }
 
-   public List getCommands() {
+   public List<Command> getCommands() {
       return this.commands;
    }
 }
