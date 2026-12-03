@@ -185,7 +185,6 @@ import net.augustus.modules.render.CustomGlint;
 import net.augustus.modules.render.CustomGuiBGColor;
 import net.augustus.modules.render.CustomHurtCam;
 import net.augustus.modules.render.CustomItemPos;
-import net.augustus.modules.render.CustomName;
 import net.augustus.modules.render.CustomSkin;
 import net.augustus.modules.render.CustomZoom;
 import net.augustus.modules.render.DebugInformation;
@@ -332,7 +331,6 @@ public class ModuleManager {
    public final BlockOverlay blockOverlay;
    public final Coordinates coordinates;
    public final CustomHurtCam customHurtCam;
-   public final CustomName customName;
    public final AntiInvisibles antiInvisibles;
    public final FovArrows fovArrows;
    public final KeyStrokes keyStrokes;
