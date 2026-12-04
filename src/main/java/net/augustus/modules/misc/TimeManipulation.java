@@ -16,12 +16,12 @@ import net.augustus.events.EventTimer;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.player.PlayerUtil;
-import net.augustus.settings.SettingVisibilityCondition;
+import net.augustus.utils.rotation.RotationUtil;
+import net.augustus.utils.simulation.SimulatedPlayer;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.Entity;
@@ -44,6 +44,8 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    public final SettingGroup timerRange;
    public final DoubleValue delay;
    public final DoubleValue timerTicksForward;
+   public final DoubleValue threshold;
+   public final DoubleValue maxTargetHurtTime;
    public final DoubleValue tolerance;
    public final BooleanValue onlyOnGround;
    public final BooleanValue dynamic;
@@ -69,6 +71,8 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
       this.timerRange = doubleValue.visibleWhen(() -> timerRangeBool2.getValue());
       this.delay = new DoubleValue(this, "Delay", 0.0, 0.0, 20000.0, 0, this.timerRange);
       this.timerTicksForward = new DoubleValue(this, "TimerTicksForward", 3.0, 1.0, 10.0, 0, this.timerRange);
+      this.threshold = new DoubleValue(this, "Threshold", 50.0, 0.0, 100.0, 0, this.timerRange);
+      this.maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0, this.timerRange);
       this.tolerance = new DoubleValue(this, "Tolerance", 0.0, -1.0, 1.0, 2, this.timerRange);
       this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false, this.timerRange);
       this.dynamic = new BooleanValue(this, "Dynamic", true, this.timerRange);
@@ -85,6 +89,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
 
    @Override
    public void onDisable() {
+      teleporting = false;
       mc.gameElapsedTicks = 0L;
       mc.realElapsedTicks = 0L;
    }
@@ -98,104 +103,137 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
 
    @Override
    public void onTimer(EventTimer event) {
-      if (this.timerRangeBool.getValue()) {
-         if (!BlockUtil.isScaffoldActiveAndValid()
-            && mc.isNotInGui()
-            && mc.theWorld != null
-            && mc.thePlayer != null
-            && !ClientManagers.moduleManager.airStuck.isToggled()
-            && (!ClientManagers.moduleManager.bugUp.buggingUp || !ClientManagers.moduleManager.bugUp.isToggled())
-            && (!this.forbiddenSneak.getValue() || !mc.thePlayer.isSneaking())
-            && (!this.clickCheck.getValue() || mc.gameSettings.keyBindAttack.isKeyDown())
-            && (!this.onlyOnGround.getValue() || mc.thePlayer.onGround)) {
-            if (this.timerRangeCooldown.reached2((long)this.delay.getValue())
-               && (
-                  ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
-                     || ClientManagers.moduleManager.aimBot.isToggled() && ClientManagers.moduleManager.aimBot.target != null
-                     || !this.onlyKillAura.getValue()
-               )) {
-               teleporting = false;
-               for (int i = (int)this.timerTicksForward.getValue(); i >= 1; i--) {
-                  for (Object obj : mc.theWorld.loadedEntityList) {
-                     if (obj instanceof EntityLivingBase) {
-                        if (this.onlyKillAura.getValue()) {
-                           obj = CombatTargetUtil.getActiveTargetOrDefault((EntityLivingBase)obj);
-                        }
+      if (!this.timerRangeBool.getValue()) {
+         return;
+      }
 
-                        if (obj instanceof EntityOtherPlayerMP) {
-                           EntityOtherPlayerMP entityOtherPlayerMP = (EntityOtherPlayerMP)obj;
-                           float f = entityOtherPlayerMP.width / 2.0F;
-                           float height = entityOtherPlayerMP.height;
-                           int n = entityOtherPlayerMP.otherPlayerMPPosRotationIncrements;
-                           double d = entityOtherPlayerMP.posX + (entityOtherPlayerMP.otherPlayerMPX - entityOtherPlayerMP.posX) / (double)Math.max(1, n);
-                           double d2 = entityOtherPlayerMP.posY + (entityOtherPlayerMP.otherPlayerMPY - entityOtherPlayerMP.posY) / (double)Math.max(1, n);
-                           double d3 = entityOtherPlayerMP.posZ + (entityOtherPlayerMP.otherPlayerMPZ - entityOtherPlayerMP.posZ) / (double)Math.max(1, n);
-                           n--;
+      if (BlockUtil.isScaffoldActiveAndValid()
+         || !mc.isNotInGui()
+         || mc.theWorld == null
+         || mc.thePlayer == null
+         || ClientManagers.moduleManager.airStuck.isToggled()
+         || ClientManagers.moduleManager.bugUp.buggingUp && ClientManagers.moduleManager.bugUp.isToggled()
+         || this.forbiddenSneak.getValue() && mc.thePlayer.isSneaking()
+         || this.clickCheck.getValue() && !mc.gameSettings.keyBindAttack.isKeyDown()
+         || this.onlyOnGround.getValue() && !mc.thePlayer.onGround) {
+         return;
+      }
 
-                           for (int j = 0; j < i; j++) {
-                              d = entityOtherPlayerMP.posX + (entityOtherPlayerMP.otherPlayerMPX - entityOtherPlayerMP.posX) / (double)Math.max(1, n);
-                              d2 = entityOtherPlayerMP.posY + (entityOtherPlayerMP.otherPlayerMPY - entityOtherPlayerMP.posY) / (double)Math.max(1, n);
-                              d3 = entityOtherPlayerMP.posZ + (entityOtherPlayerMP.otherPlayerMPZ - entityOtherPlayerMP.posZ) / (double)Math.max(1, n);
-                              n--;
-                           }
+      if (!this.timerRangeCooldown.reached2((long)this.delay.getValue())
+         || !(ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
+            || ClientManagers.moduleManager.aimBot.isToggled() && ClientManagers.moduleManager.aimBot.target != null
+            || !this.onlyKillAura.getValue())) {
+         return;
+      }
 
-                           float collisionBorderSize = ((Entity)obj).getCollisionBorderSize();
-                           AxisAlignedBB box = new AxisAlignedBB(
-                              d - (double)f, d2, d3 - (double)f, d + (double)f, d2 + (double)height, d3 + (double)f
-                           );
-                           box = box.expand((double)collisionBorderSize, (double)collisionBorderSize, (double)collisionBorderSize);
-                           double[] doubles = PlayerUtil.predictPlayerPosition(i, mc.thePlayer);
-                           double d4 = mc.thePlayer.getServerPos().xCoord + (doubles[0] - mc.thePlayer.getServerPos().xCoord) / 3.0;
-                           double d5 = mc.thePlayer.getServerPos().yCoord + (doubles[1] - mc.thePlayer.getServerPos().yCoord) / 3.0;
-                           double d6 = mc.thePlayer.getServerPos().zCoord + (doubles[2] - mc.thePlayer.getServerPos().zCoord) / 3.0;
-                           Vec3 vec = new Vec3(doubles[3], doubles[4] + (double)mc.thePlayer.getEyeHeight(), doubles[5]);
-                           Vec3 vec2 = new Vec3(
-                              MathHelper.clamp_double(vec.xCoord, box.minX, box.maxX),
-                              MathHelper.clamp_double(vec.yCoord, box.minY, box.maxY),
-                              MathHelper.clamp_double(vec.zCoord, box.minZ, box.maxZ)
-                           );
-                           AxisAlignedBB box2 = entityOtherPlayerMP.getEntityBoundingBox().expand((double)collisionBorderSize, (double)collisionBorderSize, (double)collisionBorderSize);
-                           Vec3 positionEyes = mc.thePlayer.getPositionEyes(1.0F);
-                           Vec3 vec3 = new Vec3(
-                              MathHelper.clamp_double(positionEyes.xCoord, box2.minX, box2.maxX),
-                              MathHelper.clamp_double(positionEyes.yCoord, box2.minY, box2.maxY),
-                              MathHelper.clamp_double(positionEyes.zCoord, box2.minZ, box2.maxZ)
-                           );
-                           Vec3 vec4 = new Vec3(entityOtherPlayerMP.otherPlayerMPX, entityOtherPlayerMP.otherPlayerMPY + (double)entityOtherPlayerMP.getEyeHeight(), entityOtherPlayerMP.otherPlayerMPZ);
-                           double d7 = ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
-                              ? ClientManagers.moduleManager.killAura.currentRange
-                              : (ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0);
-                           AxisAlignedBB box3 = new AxisAlignedBB(
-                                 d4 - (double)f, d5, d6 - (double)f, d4 + (double)f, d5 + (double)height, d6 + (double)f
-                              )
-                              .expand((double)collisionBorderSize, (double)collisionBorderSize, (double)collisionBorderSize);
-                           Vec3 vec5 = new Vec3(
-                              MathHelper.clamp_double(vec4.xCoord, box3.minX, box3.maxX),
-                              MathHelper.clamp_double(vec4.yCoord, box3.minY, box3.maxY),
-                              MathHelper.clamp_double(vec4.zCoord, box3.minZ, box3.maxZ)
-                           );
-                           if (vec.distanceTo(vec2) < d7 && vec4.distanceTo(vec5) > 3.0 - this.tolerance.getValue() && positionEyes.distanceTo(vec3) > 3.0) {
-                              teleporting = true;
-                              event.setExtraTicks(i);
-                              if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timerRangeDebug.getValue()) {
-                                 ClientManagers.moduleManager.debug.outputDebugMessage("Timered:  " + vec4.distanceTo(vec5) + "  " + vec.distanceTo(vec2));
-                              }
+      teleporting = false;
+      EntityLivingBase activeTarget = CombatTargetUtil.getActiveTarget();
+      if (this.onlyKillAura.getValue()) {
+         if (activeTarget != null) {
+            this.tryTimer(event, activeTarget);
+         }
+      } else if (activeTarget != null) {
+         this.tryTimer(event, activeTarget);
+      } else {
+         for (Object obj : mc.theWorld.loadedEntityList) {
+            if (!(obj instanceof EntityLivingBase)) {
+               continue;
+            }
 
-                              this.timerRangeCooldown.reset();
-                              break;
-                           }
+            EntityLivingBase target = (EntityLivingBase)obj;
+            if (target != mc.thePlayer && !target.isDead && this.tryTimer(event, target)) {
+               break;
+            }
 
-                           if (!this.dynamic.getValue()
-                              || this.onlyKillAura.getValue() && (obj == ClientManagers.moduleManager.killAura.target || obj == ClientManagers.moduleManager.aimBot.target)) {
-                              break;
-                           }
-                        }
-                     }
-                  }
-               }
+            if (!this.dynamic.getValue()) {
+               break;
             }
          }
       }
+   }
+
+   private boolean tryTimer(EventTimer event, EntityLivingBase target) {
+      if (target == null || target == mc.thePlayer || target.isDead || target.hurtTime > this.maxTargetHurtTime.getValue()) {
+         return false;
+      }
+
+      int ticks = this.predictTimerRangeTicks(target, (int)this.timerTicksForward.getValue());
+      if (ticks <= 0) {
+         return false;
+      }
+
+      teleporting = true;
+      event.setExtraTicks(ticks);
+      if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timerRangeDebug.getValue()) {
+         ClientManagers.moduleManager.debug.outputDebugMessage("Timered: " + ticks);
+      }
+
+      this.timerRangeCooldown.reset();
+      return true;
+   }
+
+   private int predictTimerRangeTicks(EntityLivingBase target, int maxTicks) {
+      AxisAlignedBB box = RotationUtil.getExpandedEntityBox(target)
+         .offset(
+            target.serverPosX / 32.0D - target.posX,
+            target.serverPosY / 32.0D - target.posY,
+            target.serverPosZ / 32.0D - target.posZ
+         );
+      if (PlayerUtil.getDistance(box) <= 3.0D) {
+         return 0;
+      }
+
+      SimulatedPlayer simulatedPlayer = SimulatedPlayer.fromClientPlayer(mc.thePlayer.movementInput, 1, mc.thePlayer.rotationYaw);
+      double thresholdFactor = this.threshold.getValue() / 100.0D;
+
+      for (int ticks = 0; ticks <= maxTicks; ticks++) {
+         double distance = PlayerUtil.getDistance(simulatedPlayer.getPosEyes(), box);
+         if (distance < 2.0D + thresholdFactor) {
+            break;
+         }
+
+         if (distance > 3.0D) {
+            simulatedPlayer.tick();
+            continue;
+         }
+
+         if (this.isTargetOutOfReach(simulatedPlayer, box, target)) {
+            return ticks;
+         }
+
+         simulatedPlayer.tick();
+      }
+
+      return 0;
+   }
+
+   private boolean isTargetOutOfReach(SimulatedPlayer simulatedPlayer, AxisAlignedBB targetBox, EntityLivingBase target) {
+      Vec3 serverPos = mc.thePlayer.getServerPos();
+      double serverX = serverPos.xCoord + (simulatedPlayer.posX - serverPos.xCoord) / 3.0D;
+      double serverY = serverPos.yCoord + (simulatedPlayer.posY - serverPos.yCoord) / 3.0D;
+      double serverZ = serverPos.zCoord + (simulatedPlayer.posZ - serverPos.zCoord) / 3.0D;
+      float halfWidth = mc.thePlayer.width / 2.0F;
+      float collisionBorderSize = mc.thePlayer.getCollisionBorderSize();
+      AxisAlignedBB playerBox = new AxisAlignedBB(
+            serverX - (double)halfWidth,
+            serverY,
+            serverZ - (double)halfWidth,
+            serverX + (double)halfWidth,
+            serverY + (double)mc.thePlayer.height,
+            serverZ + (double)halfWidth
+         )
+         .expand((double)collisionBorderSize, (double)collisionBorderSize, (double)collisionBorderSize);
+      Vec3 targetEyes = new Vec3(
+         (targetBox.minX + targetBox.maxX) / 2.0D,
+         targetBox.minY + (double)target.getEyeHeight(),
+         (targetBox.minZ + targetBox.maxZ) / 2.0D
+      );
+      Vec3 clamped = new Vec3(
+         MathHelper.clamp_double(targetEyes.xCoord, playerBox.minX, playerBox.maxX),
+         MathHelper.clamp_double(targetEyes.yCoord, playerBox.minY, playerBox.maxY),
+         MathHelper.clamp_double(targetEyes.zCoord, playerBox.minZ, playerBox.maxZ)
+      );
+      return targetEyes.distanceTo(clamped) > 3.0D - this.tolerance.getValue();
    }
 
    public static boolean needSnap() {
@@ -226,6 +264,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
 
    @Override
    public void onLoadWorld(EventLoadWorld event) {
+      teleporting = false;
       if (this.resetAtWorldChange.getValue()) {
          mc.gameElapsedTicks = 0L;
          mc.realElapsedTicks = 0L;
