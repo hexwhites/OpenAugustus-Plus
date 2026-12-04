@@ -84,7 +84,7 @@ public class Augustus {
       this.betaMode = false;
       this.name = "OpenAugustus+";
       this.version = "b4.23.6";
-      this.authors = "E-sound, DasNeueUpdate, EnZaXD, Opus-5.5, LouF, hexwhite";
+      this.authors = "E-sound, DasNeueUpdate, EnZaXD, Fable-5.2, LouF, hexwhite";
       this.clientColor = new Color(41, 146, 222).getRGB();
       this.proxy = null;
       this.firstStart = true;

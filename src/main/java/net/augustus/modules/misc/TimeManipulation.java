@@ -77,6 +77,8 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
       this.forbiddenSneak = new BooleanValue(this, "ForbiddenSneak", true, this.timerRange);
    }
 
+   static boolean teleporting;
+
    @Override
    public void onEnable() {
    }
@@ -112,6 +114,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
                      || ClientManagers.moduleManager.aimBot.isToggled() && ClientManagers.moduleManager.aimBot.target != null
                      || !this.onlyKillAura.getValue()
                )) {
+               teleporting = false;
                for (int i = (int)this.timerTicksForward.getValue(); i >= 1; i--) {
                   for (Object obj : mc.theWorld.loadedEntityList) {
                      if (obj instanceof EntityLivingBase) {
@@ -172,6 +175,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
                               MathHelper.clamp_double(vec4.zCoord, box3.minZ, box3.maxZ)
                            );
                            if (vec.distanceTo(vec2) < d7 && vec4.distanceTo(vec5) > 3.0 - this.tolerance.getValue() && positionEyes.distanceTo(vec3) > 3.0) {
+                              teleporting = true;
                               event.setExtraTicks(i);
                               if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timerRangeDebug.getValue()) {
                                  ClientManagers.moduleManager.debug.outputDebugMessage("Timered:  " + vec4.distanceTo(vec5) + "  " + vec.distanceTo(vec2));
@@ -192,6 +196,10 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
             }
          }
       }
+   }
+
+   public static boolean needSnap() {
+      return teleporting;
    }
 
    public boolean shouldChargeTick(int n) {
