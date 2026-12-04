@@ -128,22 +128,21 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
 
       this.tickCounter.increment();
       if (!this.canApplyVelocity()) {
-         double fallDistance = (double)mc.thePlayer.fallDistance;
-         this.fallDistanceHistory.add(fallDistance);
+         this.fallDistanceHistory.add(mc.thePlayer.fallDistance);
       } else {
          if (this.debug.getValue()
             && !mc.thePlayer.onGround
-            && mc.thePlayer.hurtTime >= 9
+            && mc.thePlayer.hurtTime == 9
             && (!this.checkFallDamageLegit.getValue() || this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue())) {
-            ((Velocity)this.parentModule).sendChatMessage2("Currently in air, not jumping even though i got hit tE=" + mc.thePlayer.ticksExisted);
+            this.parentModule.sendChatMessage2("Currently in air, not jumping even though i got hit tE=" + mc.thePlayer.ticksExisted);
          }
 
          if (this.canPerformLegitJump()) {
-            if (mc.thePlayer.hurtTime >= 9) {
+            if (mc.thePlayer.hurtTime == 9) {
                if (this.shouldJumpThisHit()) {
                   this.successfulJumpCount++;
                   if (this.debug.getValue()) {
-                     ((Velocity)this.parentModule).sendChatMessage2("Jumped! tE=" + mc.thePlayer.ticksExisted);
+                     this.parentModule.sendChatMessage2("Jumped! tE=" + mc.thePlayer.ticksExisted);
                   }
 
                   event.setJump(true);
@@ -190,7 +189,7 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
    private boolean canPerformLegitJump() {
       return mc.thePlayer.isSprinting()
          && (mc.isNotInGui() || this.jumpInInv.getValue())
-         && (this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue() || !this.checkFallDamageLegit.getValue())
+//         && (this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue() || !this.checkFallDamageLegit.getValue())
          && !mc.thePlayer.isBurning()
          && mc.thePlayer.onGround
          && this.passesPotionChecks();

@@ -119,7 +119,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
 
    private void sendKillMessage(String str) {
       switch (this.killMessageMode.getSelectedValue()) {
-         case "Augustus":
+         case "OpenAugustus+":
             mc.thePlayer.sendChatMessage(str + " killed by " + Augustus.getInstance().getName() + "! Learn to cheat Autoclicker User");
             break;
          case "L":
@@ -167,7 +167,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
    }
 
    private TextInputSetting createCustomMessageSetting(int n) {
-      return new TextInputSetting(this, "Message_" + n, "killed by Augustus" + Augustus.getInstance().getVersion() + "!");
+      return new TextInputSetting(this, "Message_" + n, "killed by OpenAugustus+" + Augustus.getInstance().getVersion() + "!");
    }
 
 }
