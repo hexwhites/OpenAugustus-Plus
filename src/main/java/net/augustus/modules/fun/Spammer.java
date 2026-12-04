@@ -126,7 +126,7 @@ public class Spammer extends Module implements TickListener {
    }
 
    private TextInputSetting createMessageSetting(int n) {
-      return new TextInputSetting(this, "Message_" + n, "Augustus on top! #player #random");
+      return new TextInputSetting(this, "Message_" + n, "OpenAugustus+ on top! #player #random");
    }
 
 
