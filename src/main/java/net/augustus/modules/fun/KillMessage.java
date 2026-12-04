@@ -34,7 +34,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
        super("KillMessage", "Tötungsnachricht", new Color(46, 77, 66), Categorys.FUN);
       this.sequence = new StringValue(this, "Sequence", "YourFirst", new String[]{"Irrelevant", "YourFirst", "OpponentFirst"});
       this.killMessageMode = new StringValue(
-         this, "KillMessageMode", "Augustus", new String[]{"Augustus", "L", "GG", "GG AC", "Hahaha", "Spectate", "Random", "Custom"}
+         this, "KillMessageMode", "OpenAugustus+", new String[]{"OpenAugustus+", "L", "GG", "GG AC", "Hahaha", "Spectate", "Random", "Custom"}
       );
       this.delay = (new RandomizedRangeSettings(this, "Delay", 500.0, 2000.0, 0.0, 4000.0, 0)).withoutNotInARow();
       this.inInv = new BooleanValue(this, "InInv", false);
