@@ -18,3 +18,4 @@ hs_err_pid*.log
 Thumbs.db
 /ViaVersion/
 bin/
+PERF_SESSION.md

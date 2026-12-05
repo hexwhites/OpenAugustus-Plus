@@ -668,6 +668,9 @@ public class Minecraft implements IThreadListener {
    }
 
    public int getLimitFramerate() {
+      if (net.augustus.utils.bench.FpsBench.ENABLED) {
+         return (int)GameSettings.Options.FRAMERATE_LIMIT.getValueMax();
+      }
       boolean flag;
       byte b;
       flag = isControlFlowFlag();
@@ -5509,6 +5512,9 @@ public class Minecraft implements IThreadListener {
          this.mcProfiler.endSection();
          this.checkGLError("Post render");
          this.fpsCounter = this.fpsCounter + 1;
+         if (net.augustus.utils.bench.FpsBench.ENABLED) {
+            net.augustus.utils.bench.FpsBench.onFrame();
+         }
       }
 
       boolean flag8;
