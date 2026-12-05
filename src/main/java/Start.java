@@ -89,13 +89,15 @@ public class Start {
 
    private static String resolveAssetsDir() {
       File localAssets = new File("assets");
-      if (new File(localAssets, "indexes/1.8.json").isFile() || localAssets.isDirectory()) {
-         return localAssets.getPath();
+      if (new File(localAssets, "indexes/1.8.json").isFile()) {
+         return localAssets.getAbsolutePath();
       }
+
       File mcAssets = new File(resolveMinecraftDir(), "assets");
-      if (mcAssets.isDirectory()) {
+      if ((new File(mcAssets, "indexes/1.8.json")).isFile()) {
          return mcAssets.getAbsolutePath();
       }
+
       return "assets";
    }
 
