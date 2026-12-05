@@ -5,13 +5,9 @@ import net.augustus.events.EventClick;
 import net.augustus.events.EventMotion;
 import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventMoveInput;
-import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.world.BlockUtil;
-import java.util.OptionalInt;
-import java.util.function.BiPredicate;
-import java.util.function.Predicate;
 import net.augustus.modules.movement.Fly;
 import net.minecraft.block.material.Material;
 import net.minecraft.item.ItemBlock;
@@ -103,14 +99,13 @@ public class AirPlaceFlyMode extends FlyMode {
    }
 
    private int findBlockHotbarSlot() {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.thePlayer.inventoryContainer);
-      containerSlotQuery = containerSlotQuery.fromSlot((byte)36);
-      containerSlotQuery = containerSlotQuery.filterItem(obj -> obj instanceof ItemBlock);
-      OptionalInt optionalInt = containerSlotQuery.filterStackAndSlot((obj2, obj3) -> isValidPlaceableBlock((ItemStack)obj2, (Integer)obj3)).findFirstSlotIndex();
-      return optionalInt.isPresent() ? optionalInt.getAsInt() - 36 : -1;
-   }
+      for (int i = mc.thePlayer.inventoryContainer.inventorySlots.size() - 1; i >= 36; i--) {
+         ItemStack stack = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
+         if (stack != null && stack.stackSize > 0 && stack.getItem() instanceof ItemBlock && BlockUtil.isValidScaffoldBlock(stack)) {
+            return i - 36;
+         }
+      }
 
-   private static boolean isValidPlaceableBlock(ItemStack stack, Integer num) {
-      return stack != null && stack.stackSize > 0 && BlockUtil.isValidScaffoldBlock(stack);
+      return -1;
    }
 }

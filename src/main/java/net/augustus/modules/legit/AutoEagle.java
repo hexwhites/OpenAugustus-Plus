@@ -176,7 +176,7 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
    public void onSilentSlot() {
       if (this.autoSwap.getValue() && this.fastPlace.getValue()) {
          if (!this.timeHelper.reached2(350L) && this.eagling && !BlockUtil.isValidScaffoldBlock(mc.thePlayer.getHeldItem())) {
-            for (int i = 0; i < 9; i++) {
+            for (int i = 8; i >= 0; i--) {
                if (BlockUtil.isValidScaffoldBlock(mc.thePlayer.inventoryContainer.getSlot(i + 36).getStack())) {
                   SilentSlotManager.requestSlot(this, (byte)-2, i, true);
                   SilentSlotManager.realHotbarSlot = i;

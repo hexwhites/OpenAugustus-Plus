@@ -3902,7 +3902,7 @@ public class Scaffold
       int n = -1;
       int n2 = -1;
 
-      for (int i = 36; i < mc.thePlayer.inventoryContainer.inventorySlots.size(); i++) {
+      for (int i = mc.thePlayer.inventoryContainer.inventorySlots.size() - 1; i >= 36; i--) {
          ItemStack stack = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
          if (stack != null
             && stack.getItem() instanceof ItemBlock
