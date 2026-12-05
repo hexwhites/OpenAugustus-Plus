@@ -78,6 +78,17 @@ public class DynamicFontUtil extends CustomFontUtil {
       }
    }
 
+   // Independent instance of the same font, so another module can size it without resizing this one.
+   public DynamicFontUtil copy(int size) {
+      if (this.fontFile != null) {
+         return new DynamicFontUtil(this.getFontName(), this.fontFile, size, this.scaleOverride);
+      }
+
+      return this.scaleOverride == Integer.MAX_VALUE
+         ? new DynamicFontUtil(this.getFontName(), this.resourcePath, size)
+         : new DynamicFontUtil(this.getFontName(), this.resourcePath, size, this.scaleOverride);
+   }
+
    public DynamicFontUtil(String str, String str2, int n, int n2) {
        super(str, FontManager.loadFontResource(str2, n), n2);
       this.sizedFontCache = new Int2ObjectOpenHashMap();

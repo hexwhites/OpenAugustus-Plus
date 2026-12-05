@@ -86,13 +86,7 @@ public class GuiIngameHook extends GuiIngame implements MC {
    public static void drawHudStats(int n, int n2) {
       if (ClientManagers.moduleManager.hotbar.debugInformation.getValue()) {
          FontRenderer fontRendererObj = MC.mc.fontRendererObj;
-         int n3 = ClientManagers.moduleManager.hotbar.otherPingCalculation.getValue()
-            ? ServerPingUtil.getPing()
-            : (
-               MC.mc.getNetHandler() != null && MC.mc.getNetHandler().getPlayerInfo(MC.mc.thePlayer.getUniqueID()) != null
-                  ? MC.mc.getNetHandler().getPlayerInfo(MC.mc.thePlayer.getUniqueID()).getResponseTime()
-                  : 0
-            );
+         int n3 = ServerPingUtil.getDisplayedPing();
          int n4 = ClientManagers.moduleManager.protector.isToggled()
             ? MathHelper.floor_double(MC.mc.thePlayer.posX) + ClientManagers.moduleManager.protector.getRandomXOffset()
             : MathHelper.floor_double(MC.mc.thePlayer.posX);

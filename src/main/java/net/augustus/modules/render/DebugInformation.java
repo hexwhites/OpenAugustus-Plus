@@ -152,13 +152,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
          list.add(
             new TuplePair(
                this.formatLabelWithWidth(str2),
-               ClientManagers.moduleManager.hotbar.otherPingCalculation.getValue()
-                  ? ServerPingUtil.getPing()
-                  : (
-                     mc.getNetHandler() != null && mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID()) != null
-                        ? mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID()).getResponseTime()
-                        : 0
-                  )
+               ServerPingUtil.getDisplayedPing()
             )
          );
       }

@@ -1,9 +1,12 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.render.ShaderRenderPass;
@@ -24,9 +27,18 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.options.HudElementOption;
+import net.augustus.utils.render.GlStateSaver;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
+import net.augustus.utils.network.ServerPingUtil;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -40,10 +52,14 @@ public class HUD extends Module implements RenderListener {
    private final DoubleValue scale;
    public final DoubleValue size;
    private final DoubleValue newFontSize;
+   private final MultiOptionSetting elements;
+   private final StringValue font;
    private final ColorSetting color2;
+   private final ColorSetting infoColor;
    private final BooleanValue backGround;
    private final BooleanValue roundedBackGround;
    private final DoubleValue roundFactor;
+   private final DoubleValue pillRoundFactor;
    private final ColorSetting backgroundColor;
    private final BlurShadowSettings hud;
    private final String upperCaseClientName;
@@ -53,11 +69,37 @@ public class HUD extends Module implements RenderListener {
    private final ResourceLocation augustusTexture3;
    private final ResourceLocation augustusTexture4;
    private int lastSimpleFontSize;
+   private static final String OPEN_AUGUSTUS_PLUS = "OpenAugustus+";
+   // Measurements of Gothaj's "Modern" watermark, in its GUI units.
+   private static final float PILL_HEIGHT = 12.0F;
+   private static final float PILL_GAP = 4.0F;
+   private static final float PILL_PADDING = 3.0F;
+   private static final float PILL_TITLE_GAP = 2.0F;
+   private static final float PILL_TITLE_FONT = 16.0F;
+   private static final float PILL_TEXT_FONT = 14.0F;
+   private static final int HEAD_ARC_SEGMENTS = 8;
+   private static final float[] HEAD_ARC_COS = new float[HEAD_ARC_SEGMENTS + 1];
+   private static final float[] HEAD_ARC_SIN = new float[HEAD_ARC_SEGMENTS + 1];
+   private final Pill[] pills = new Pill[6];
+   private final float[] headOutline = new float[8 * (HEAD_ARC_SEGMENTS + 3)];
+   private final Map<String, DynamicFontUtil[]> pillFonts = new HashMap<>();
+   private final GlStateSaver glStateSaver = GlStateSaver.create();
+   private String pillFontName;
+   private DynamicFontUtil pillTitleFont;
+   private DynamicFontUtil pillTextFont;
+
+   static {
+      for (int k = 0; k <= HEAD_ARC_SEGMENTS; k++) {
+         double angle = Math.PI / 2.0 * (double)k / (double)HEAD_ARC_SEGMENTS;
+         HEAD_ARC_COS[k] = (float)Math.cos(angle);
+         HEAD_ARC_SIN[k] = (float)Math.sin(angle);
+      }
+   }
 
    public HUD() {
        super("HUD", "ÜberlagerungsElemente", new Color(75, 166, 91), Categorys.RENDER);
       this.mode = new StringValue(
-         this, "Mode", "Basic", new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart"}
+         this, "Mode", "Basic", new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart", OPEN_AUGUSTUS_PLUS}
       );
       this.side = (StringValue)new StringValue(this, "Side", "Left", new String[]{"Left", "Right"}).withVisibility(() -> this.isSideVisible());
       StringValue booleansSetting2 = new StringValue(this, "Casing", "Default", new String[]{"Default", "UpperCase", "LowerCase"});
@@ -74,17 +116,24 @@ public class HUD extends Module implements RenderListener {
          return this.mode.getSelectedValue().equals("Simple");
       };
       this.newFontSize = stringValue6.visibleWhen(condition7);
+      this.elements = new MultiOptionSetting(this, "Elements", HudElementOption.values()).visibleWhen(() -> this.isOpenAugustusPlusMode());
+      this.font = (StringValue)new StringValue(this, "Font", "Rubik", FontManager.getFontOptions()).withVisibility(() -> this.isOpenAugustusPlusMode());
       this.color2 = (ColorSetting)new ColorSetting(this, "Color", Color.white).withVisibility(() -> this.isTextColorVisible());
+      this.infoColor = (ColorSetting)new ColorSetting(this, "InfoColor", new Color(190, 190, 190)).withVisibility(() -> this.isOpenAugustusPlusMode());
       BooleanValue booleanValue = new BooleanValue(this, "BackGround", true);
       SettingVisibilityCondition condition9 = () -> {
          return this.mode.getSelectedValue().equals("Ausustus")
             || this.mode.getSelectedValue().equals("Other")
             || this.mode.getSelectedValue().equals("Basic")
-            || this.mode.getSelectedValue().equals("Simple");
+            || this.mode.getSelectedValue().equals("Simple")
+            || this.isOpenAugustusPlusMode();
       };
       this.backGround = (BooleanValue)booleanValue.withVisibility(condition9);
       this.roundedBackGround = (BooleanValue)new BooleanValue(this, "RoundedBackGround", false).withVisibility(() -> this.isRoundedBackgroundVisible());
       this.roundFactor = new DoubleValue(this, "RoundFactor", 2.0, 1.0, 10.0, 0).visibleWhen(() -> this.isRoundFactorVisible());
+      this.pillRoundFactor = new DoubleValue(this, "PillRoundFactor", 4.0, 0.0, 6.0, 0)
+         .named("RoundFactor")
+         .visibleWhen(() -> this.isOpenAugustusPlusMode());
       this.backgroundColor = (ColorSetting)new ColorSetting(this, "BackGroundColor", new Color(0, 0, 0, 100)).withVisibility(() -> this.isBackgroundColorVisible());
       BlurShadowSettings blurShadowSettings2 = new BlurShadowSettings(this, "Hud").withCustomShadowColor(Color.black);
       SettingVisibilityCondition condition13 = () -> {
@@ -98,10 +147,16 @@ public class HUD extends Module implements RenderListener {
       this.augustusTexture3 = new ResourceLocation("augustus", "pictures/logo.png");
       this.augustusTexture4 = new ResourceLocation("augustus", "pictures/fanart.png");
       this.lastSimpleFontSize = 0;
+
+      for (int i = 0; i < this.pills.length; i++) {
+         this.pills[i] = new Pill();
+      }
    }
 
    @Override
    public void onEnable() {
+      FontManager.reloadCustomFonts();
+      this.font.setOptions(FontManager.getFontOptions());
    }
 
    @Override
@@ -146,7 +201,7 @@ public class HUD extends Module implements RenderListener {
          boolean isImageLogoMode = this.isImageLogoMode();
          boolean flag = this.side.getSelectedValue().equals("Left");
          double d = isImageLogoMode ? this.size.getValue() : this.scale.getValue();
-         if (!this.mode.getSelectedValue().equals("Simple")) {
+         if (!this.mode.getSelectedValue().equals("Simple") && !this.isOpenAugustusPlusMode()) {
             GL11.glScaled(d, d, 1.0);
          }
 
@@ -318,6 +373,9 @@ public class HUD extends Module implements RenderListener {
                   fontRendererObj.drawStringWithShadowOffset(str2, (float)sr2.getScaledWidth() - stringWidth4 - 1.0F - f2, 1.0F, rgb, true, 0.5F);
                }
                break;
+            case OPEN_AUGUSTUS_PLUS:
+               this.renderOpenAugustusPlus(flag, d);
+               break;
             case "Xave":
                int colorInt5 = this.color2.getColorInt((byte)0);
                BlurShadowManager.enableOneShotPass(false, this.hud.isShadowActive());
@@ -404,6 +462,346 @@ public class HUD extends Module implements RenderListener {
       }
 
       RenderUtil.resetGlColorState();
+   }
+
+   // Port of Gothaj's "Modern" watermark: client name, ping and FPS pills above the head, nickname and time. One Gothaj
+   // GUI unit is Scale pixels, so Scale 2 matches Gothaj at GUI scale 2. Everything is placed on whole pixels, which
+   // keeps the edges crisp and the fonts at the size they were rasterized for.
+   private void renderOpenAugustusPlus(boolean left, double scale) {
+      // X-Pos and Y-Pos are percentages, so the offset onRender applied is rarely a whole pixel; snap it so the glyphs
+      // stay on the pixel grid.
+      double offsetX = this.xPos.getValue() / 100.0 * (double)mc.displayWidth;
+      double offsetY = this.yPos.getValue() / 100.0 * (double)mc.displayHeight;
+      GL11.glTranslated((double)Math.round(offsetX) - offsetX, (double)Math.round(offsetY) - offsetY, 0.0);
+      float unit = (float)scale;
+      float height = (float)Math.round(PILL_HEIGHT * unit);
+      float gap = (float)Math.round(PILL_GAP * unit);
+      this.updatePillFonts(unit);
+      float y = gap;
+      int count = 0;
+      boolean showName = HudElementOption.NAME.isSelected();
+      boolean showVersion = HudElementOption.VERSION.isSelected();
+      if (showName || showVersion) {
+         count = this.addPill(count, showName ? Augustus.getInstance().getName() : null, showVersion ? Augustus.getInstance().getVersion() : null, false, unit);
+      }
+
+      if (HudElementOption.PING.isSelected()) {
+         count = this.addPill(count, null, ServerPingUtil.getDisplayedPing() + " ms", false, unit);
+      }
+
+      if (HudElementOption.FPS.isSelected()) {
+         count = this.addPill(count, null, Minecraft.getDebugFPS() + " fps", false, unit);
+      }
+
+      int topRowEnd = count;
+      if (topRowEnd > 0) {
+         this.alignPillRow(0, topRowEnd, y, gap, left);
+         y += height + gap;
+      }
+
+      if (HudElementOption.HEAD.isSelected()) {
+         Pill head = this.pills[count++];
+         head.head = true;
+         head.width = height;
+      }
+
+      if (HudElementOption.NICKNAME.isSelected()) {
+         count = this.addPill(count, null, mc.thePlayer != null ? mc.thePlayer.getName() : mc.getSession().getUsername(), true, unit);
+      }
+
+      if (HudElementOption.TIME.isSelected()) {
+         count = this.addPill(count, null, this.getClockText(), false, unit);
+      }
+
+      if (count > topRowEnd) {
+         this.alignPillRow(topRowEnd, count, y, gap, left);
+         y += height + gap;
+      }
+
+      if (count == 0) {
+         this.updateArrayListOffset(0.0, 1.0);
+         return;
+      }
+
+      int pillCount = count;
+      boolean background = this.backGround.getValue();
+      float radius = Math.min((float)this.pillRoundFactor.getValue() * unit, height / 2.0F);
+      int backgroundColor = this.backgroundColor.getColorInt(0);
+      int accent = this.color2.getColorInt(0);
+      int info = this.infoColor.getColorInt(0);
+      BlurShadowManager.enableOneShotPass(this.hud.isBlurActive(), this.hud.isShadowActive());
+      BlurShadowManager.submitRenderTask(false, pass -> this.renderPills(pass, pillCount, height, radius, unit, background, backgroundColor, accent, info));
+      this.updateArrayListOffset((double)y, 1.0);
+   }
+
+   private int addPill(int count, String title, String text, boolean accentText, float unit) {
+      Pill pill = this.pills[count];
+      pill.head = false;
+      pill.title = title;
+      pill.text = text;
+      pill.accentText = accentText;
+      pill.titleWidth = title != null ? this.pillTextWidth(title, true, unit) : 0.0F;
+      float width = PILL_PADDING * unit * 2.0F + pill.titleWidth;
+      if (text != null) {
+         width += this.pillTextWidth(text, false, unit) + (title != null ? PILL_TITLE_GAP * unit : 0.0F);
+      }
+
+      pill.width = (float)Math.round(width);
+      return count + 1;
+   }
+
+   private void alignPillRow(int from, int to, float y, float gap, boolean left) {
+      float rowWidth = gap * (float)(to - from - 1);
+
+      for (int i = from; i < to; i++) {
+         rowWidth += this.pills[i].width;
+      }
+
+      float x = left ? gap : (float)mc.displayWidth - gap - rowWidth;
+
+      for (int i = from; i < to; i++) {
+         Pill pill = this.pills[i];
+         pill.x = x;
+         pill.y = y;
+         x += pill.width + gap;
+      }
+   }
+
+   private void renderPills(ShaderRenderPass pass, int count, float height, float radius, float unit, boolean background, int backgroundColor, int accent, int info) {
+      boolean normalPass = pass == ShaderRenderPass.NONE;
+      // Blur and glow belong to the rects. Like ArrayList, the text only casts the glow when there are no rects.
+      boolean drawText = normalPass || pass == ShaderRenderPass.SHADOW && !background;
+      int rectColor = this.hud.resolvePassColor(pass, ColorUtil.resolvePassColor(pass, backgroundColor));
+
+      for (int i = 0; i < count; i++) {
+         Pill pill = this.pills[i];
+         if (pill.head) {
+            if (normalPass) {
+               this.drawOwnHead(pill.x, pill.y, height, radius);
+            } else if (pass == ShaderRenderPass.SHADOW) {
+               this.drawPillRect(pill.x, pill.y, height, height, radius, this.hud.resolvePassColor(pass, -16777216));
+            }
+
+            continue;
+         }
+
+         if (background) {
+            this.drawPillRect(pill.x, pill.y, pill.width, height, radius, rectColor);
+         }
+
+         if (drawText) {
+            float textX = pill.x + PILL_PADDING * unit;
+            if (pill.title != null) {
+               float titleY = pill.y + (height - this.pillLineHeight(true, unit)) / 2.0F;
+               this.drawPillText(pill.title, textX, titleY, this.hud.resolvePassColor(pass, accent), true, unit);
+               textX += pill.titleWidth + PILL_TITLE_GAP * unit;
+            }
+
+            if (pill.text != null) {
+               float textY = pill.y + (height - this.pillLineHeight(false, unit)) / 2.0F;
+               this.drawPillText(pill.text, textX, textY, this.hud.resolvePassColor(pass, pill.accentText ? accent : info), false, unit);
+            }
+         }
+      }
+   }
+
+   private void drawPillRect(float x, float y, float width, float height, float radius, int color) {
+      if (radius >= 0.5F) {
+         RenderUtil.drawRoundedRect(x, y, x + width, y + height, radius, 1, color);
+      } else {
+         RenderUtil.drawRect2(x, y, x + width, y + height, color);
+      }
+   }
+
+   private void updatePillFonts(float unit) {
+      int titleSize = Math.round(PILL_TITLE_FONT * unit);
+      int textSize = Math.round(PILL_TEXT_FONT * unit);
+      String fontName = this.font.getSelectedValue();
+      if (!fontName.equals(this.pillFontName)) {
+         DynamicFontUtil[] fonts = this.pillFonts.get(fontName);
+         if (fonts == null) {
+            DynamicFontUtil source = FontManager.getDynamicFont(fontName);
+            if (source != null) {
+               // Own copies: ArrayList sizes the shared instances for itself.
+               fonts = new DynamicFontUtil[]{source.copy(titleSize), source.copy(textSize)};
+               this.pillFonts.put(fontName, fonts);
+            }
+         }
+
+         this.pillFontName = fontName;
+         this.pillTitleFont = fonts != null ? fonts[0] : null;
+         this.pillTextFont = fonts != null ? fonts[1] : null;
+      }
+
+      if (this.pillTitleFont != null) {
+         this.pillTitleFont.setFontSize(titleSize);
+         this.pillTextFont.setFontSize(textSize);
+      }
+   }
+
+   // The pill fonts are null while the Minecraft font is selected.
+   private float pillTextWidth(String text, boolean title, float unit) {
+      DynamicFontUtil pillFont = title ? this.pillTitleFont : this.pillTextFont;
+      return pillFont != null ? pillFont.getStringWidth(text) : (float)mc.fontRendererObj.getStringWidth(text) * unit;
+   }
+
+   private float pillLineHeight(boolean title, float unit) {
+      DynamicFontUtil pillFont = title ? this.pillTitleFont : this.pillTextFont;
+      return pillFont != null ? pillFont.getFontHeight() : 8.0F * unit;
+   }
+
+   private void drawPillText(String text, float x, float y, int color, boolean title, float unit) {
+      DynamicFontUtil pillFont = title ? this.pillTitleFont : this.pillTextFont;
+      // The HUD is drawn into its own buffer and composited afterwards, so alpha has to accumulate. The rect helpers
+      // can leave a blend func that replaces it instead, and a glyph quad drawn that way wipes the rect's alpha in a
+      // box around every letter.
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      if (pillFont != null) {
+         pillFont.drawString(text, (double)Math.round(x), (double)Math.round(y), color);
+      } else {
+         GL11.glPushMatrix();
+         GL11.glTranslatef((float)Math.round(x), (float)Math.round(y), 0.0F);
+         GL11.glScalef(unit, unit, 1.0F);
+         this.glStateSaver.setBlend(true);
+         GlStateManager.enableTexture2D();
+         mc.fontRendererObj.drawString(text, 0.0F, 0.0F, color, false);
+         this.glStateSaver.restoreBlend();
+         GL11.glPopMatrix();
+      }
+   }
+
+   // Own skin face with its hat layer, as a rounded square. The corners are geometry with a one-pixel alpha ramp: the
+   // stencil clip the target HUDs use is binary and leaves a head this small visibly jagged.
+   private void drawOwnHead(float x, float y, float size, float radius) {
+      ResourceLocation skin = mc.thePlayer != null ? mc.thePlayer.getLocationSkin() : DefaultPlayerSkin.getDefaultSkinLegacy();
+      this.glStateSaver.setTexture2D(true);
+      this.glStateSaver.setBlend(true);
+      this.glStateSaver.setAlpha(false);
+      this.glStateSaver.setCull(false);
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      GlStateManager.shadeModel(7425);
+      mc.getTextureManager().bindTexture(skin);
+      this.drawRoundedSkinLayer(x, y, size, radius, 8.0F);
+      this.drawRoundedSkinLayer(x, y, size, radius, 40.0F);
+      GlStateManager.shadeModel(7424);
+      this.glStateSaver.restoreCull();
+      this.glStateSaver.restoreAlpha();
+      this.glStateSaver.restoreBlend();
+      this.glStateSaver.restoreTexture2D();
+      GlStateManager.resetColor();
+   }
+
+   private void drawRoundedSkinLayer(float x, float y, float size, float radius, float textureX) {
+      float[] outline = this.headOutline;
+      float inner = Math.max(0.0F, radius - 0.5F);
+      float outer = radius + 0.5F;
+      int length = 0;
+
+      for (int corner = 0; corner < 4; corner++) {
+         float cornerX = corner == 0 || corner == 3 ? x + radius : x + size - radius;
+         float cornerY = corner < 2 ? y + radius : y + size - radius;
+         if (radius <= 0.0F) {
+            outline[length++] = cornerX;
+            outline[length++] = cornerY;
+         } else {
+            // The fill stops half a pixel inside the curve, where the ramp takes over, but keeps the exact points
+            // where the arc meets the straight edges.
+            outline[length++] = cornerX + headArcX(corner, 0) * radius;
+            outline[length++] = cornerY + headArcY(corner, 0) * radius;
+
+            for (int k = 0; k <= HEAD_ARC_SEGMENTS; k++) {
+               outline[length++] = cornerX + headArcX(corner, k) * inner;
+               outline[length++] = cornerY + headArcY(corner, k) * inner;
+            }
+
+            outline[length++] = cornerX + headArcX(corner, HEAD_ARC_SEGMENTS) * radius;
+            outline[length++] = cornerY + headArcY(corner, HEAD_ARC_SEGMENTS) * radius;
+         }
+      }
+
+      Tessellator tessellator = Tessellator.getInstance();
+      WorldRenderer buffer = tessellator.getWorldRenderer();
+      buffer.begin(4, DefaultVertexFormats.POSITION_TEX_COLOR);
+      float centerX = x + size / 2.0F;
+      float centerY = y + size / 2.0F;
+      int points = length / 2;
+
+      for (int i = 0; i < points; i++) {
+         int next = (i + 1) % points * 2;
+         skinVertex(buffer, centerX, centerY, x, y, size, textureX, 1.0F);
+         skinVertex(buffer, outline[i * 2], outline[i * 2 + 1], x, y, size, textureX, 1.0F);
+         skinVertex(buffer, outline[next], outline[next + 1], x, y, size, textureX, 1.0F);
+      }
+
+      if (radius > 0.0F) {
+         for (int corner = 0; corner < 4; corner++) {
+            float cornerX = corner == 0 || corner == 3 ? x + radius : x + size - radius;
+            float cornerY = corner < 2 ? y + radius : y + size - radius;
+
+            for (int k = 0; k < HEAD_ARC_SEGMENTS; k++) {
+               float innerX0 = cornerX + headArcX(corner, k) * inner;
+               float innerY0 = cornerY + headArcY(corner, k) * inner;
+               float innerX1 = cornerX + headArcX(corner, k + 1) * inner;
+               float innerY1 = cornerY + headArcY(corner, k + 1) * inner;
+               float outerX0 = cornerX + headArcX(corner, k) * outer;
+               float outerY0 = cornerY + headArcY(corner, k) * outer;
+               float outerX1 = cornerX + headArcX(corner, k + 1) * outer;
+               float outerY1 = cornerY + headArcY(corner, k + 1) * outer;
+               skinVertex(buffer, innerX0, innerY0, x, y, size, textureX, 1.0F);
+               skinVertex(buffer, outerX0, outerY0, x, y, size, textureX, 0.0F);
+               skinVertex(buffer, outerX1, outerY1, x, y, size, textureX, 0.0F);
+               skinVertex(buffer, innerX0, innerY0, x, y, size, textureX, 1.0F);
+               skinVertex(buffer, outerX1, outerY1, x, y, size, textureX, 0.0F);
+               skinVertex(buffer, innerX1, innerY1, x, y, size, textureX, 1.0F);
+            }
+         }
+      }
+
+      tessellator.draw();
+   }
+
+   // Maps a point of the head square onto the 8x8 face at (textureX, 8) of the 64x64 skin. Clamped so the ramp, which
+   // reaches half a pixel outside the square, samples the face's own border texels.
+   private static void skinVertex(WorldRenderer buffer, float pointX, float pointY, float x, float y, float size, float textureX, float alpha) {
+      float u = MathHelper.clamp_float((pointX - x) / size, 0.001F, 0.999F);
+      float v = MathHelper.clamp_float((pointY - y) / size, 0.001F, 0.999F);
+      buffer.pos((double)pointX, (double)pointY, 0.0)
+         .tex((double)((textureX + u * 8.0F) / 64.0F), (double)((8.0F + v * 8.0F) / 64.0F))
+         .color(1.0F, 1.0F, 1.0F, alpha)
+         .endVertex();
+   }
+
+   // Corners run clockwise from top-left; k = 0 lies on the edge coming from the previous corner.
+   private static float headArcX(int corner, int k) {
+      return corner == 0 ? -HEAD_ARC_COS[k] : (corner == 1 ? HEAD_ARC_SIN[k] : (corner == 2 ? HEAD_ARC_COS[k] : -HEAD_ARC_SIN[k]));
+   }
+
+   private static float headArcY(int corner, int k) {
+      return corner == 0 ? -HEAD_ARC_SIN[k] : (corner == 1 ? -HEAD_ARC_COS[k] : (corner == 2 ? HEAD_ARC_SIN[k] : HEAD_ARC_COS[k]));
+   }
+
+   private String getClockText() {
+      Protector protector = ClientManagers.moduleManager.protector;
+      boolean fakeTime = protector.isToggled() && protector.time.getValue();
+      Calendar calendar = Calendar.getInstance();
+      int hour = fakeTime ? protector.getFakeHour() : calendar.get(Calendar.HOUR_OF_DAY);
+      int minute = fakeTime ? protector.getFakeMinute() : calendar.get(Calendar.MINUTE);
+      return (hour < 10 ? "0" : "") + hour + ":" + (minute < 10 ? "0" : "") + minute;
+   }
+
+   private boolean isOpenAugustusPlusMode() {
+      return this.mode.getSelectedValue().equals(OPEN_AUGUSTUS_PLUS);
+   }
+
+   private static final class Pill {
+      float x;
+      float y;
+      float width;
+      boolean head;
+      String title;
+      float titleWidth;
+      String text;
+      boolean accentText;
    }
 
    private boolean isImageLogoMode() {
@@ -495,11 +893,11 @@ public class HUD extends Module implements RenderListener {
    }
 
    private boolean isRoundFactorVisible() {
-      return this.backGround.getValue() && this.backGround.isVisible() && this.roundedBackGround.getValue();
+      return this.backGround.getValue() && this.backGround.isVisible() && this.roundedBackGround.getValue() && !this.isOpenAugustusPlusMode();
    }
 
    private boolean isRoundedBackgroundVisible() {
-      return this.backGround.getValue() && this.backGround.isVisible();
+      return this.backGround.getValue() && this.backGround.isVisible() && !this.isOpenAugustusPlusMode();
    }
 
    private boolean isTextColorVisible() {
@@ -507,7 +905,8 @@ public class HUD extends Module implements RenderListener {
          || this.mode.getSelectedValue().equals("Other")
          || this.mode.getSelectedValue().equals("Basic")
          || this.mode.getSelectedValue().equals("Simple")
-         || this.mode.getSelectedValue().equals("Xave");
+         || this.mode.getSelectedValue().equals("Xave")
+         || this.isOpenAugustusPlusMode();
    }
 
    private boolean isScaleVisible() {

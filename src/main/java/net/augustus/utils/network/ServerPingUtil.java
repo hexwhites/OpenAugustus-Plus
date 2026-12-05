@@ -11,6 +11,21 @@ public class ServerPingUtil implements MC {
    private static long lastCheckTime;
    private static int cachedPing = 0;
 
+   // The ping every client display shows: the measured one while Hotbar's OtherPingCalculation is on, otherwise the
+   // one the server reports in the tab list.
+   public static int getDisplayedPing() {
+      if (net.augustus.ClientManagers.moduleManager.hotbar.otherPingCalculation.getValue()) {
+         return getPing();
+      }
+
+      if (mc.thePlayer == null || mc.getNetHandler() == null) {
+         return 0;
+      }
+
+      net.minecraft.client.network.NetworkPlayerInfo playerInfo = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
+      return playerInfo != null ? playerInfo.getResponseTime() : 0;
+   }
+
    public static int getPing() {
       if (System.currentTimeMillis() - lastCheckTime > 15000L) {
          CompletableFuture.runAsync(

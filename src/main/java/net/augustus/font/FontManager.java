@@ -7,10 +7,30 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.TreeSet;
 
 public class FontManager {
+   // The choices ArrayList's Font setting offers; "Minecraft" is the vanilla font renderer.
+   public static final String[] FONT_NAMES = new String[]{
+      "Minecraft",
+      "Verdana",
+      "Arial",
+      "Roboto",
+      "Comfortaa",
+      "Esp",
+      "GoldBil",
+      "Jello",
+      "ProductSans",
+      "MuseoSans",
+      "Borel",
+      "Rubik",
+      "RubikBold",
+      "Tahoma",
+      "TahomaBold"
+   };
    public static CustomFontUtil consolas30MultiMode;
    public static CustomFontUtil consolas30Booleans;
    public static CustomFontUtil consolas30MultiOption;
@@ -144,6 +164,49 @@ public class FontManager {
 
    public static DynamicFontUtil getCustomDynamicFont(String str) {
       return (DynamicFontUtil)customDynamicFonts.get(str);
+   }
+
+   // Built-in and custom font names, sorted the way ArrayList lists them.
+   public static String[] getFontOptions() {
+      TreeSet<String> names = new TreeSet<>(Arrays.asList(FONT_NAMES));
+      names.addAll(customDynamicFonts.keySet());
+      return names.toArray(new String[0]);
+   }
+
+   // Returns null for "Minecraft" and for names that are not loaded.
+   public static DynamicFontUtil getDynamicFont(String name) {
+      switch (name) {
+         case "Verdana":
+            return verdanaArrayList;
+         case "Arial":
+            return arialArrayList;
+         case "Roboto":
+            return robotoArrayList;
+         case "Comfortaa":
+            return comfortaaArrayList;
+         case "Esp":
+            return espArrayList;
+         case "GoldBil":
+            return goldBillArrayList;
+         case "Jello":
+            return jelloArrayList;
+         case "ProductSans":
+            return productSansArrayList;
+         case "MuseoSans":
+            return museoSansArrayList;
+         case "Borel":
+            return borelArrayList;
+         case "Rubik":
+            return rubikArrayList;
+         case "RubikBold":
+            return rubikBoldArrayList;
+         case "Tahoma":
+            return tahomaArrayList;
+         case "TahomaBold":
+            return tahomaBoldArrayList;
+         default:
+            return getCustomDynamicFont(name);
+      }
    }
 
    public static Font deriveFontSize(Font font, int n) {
