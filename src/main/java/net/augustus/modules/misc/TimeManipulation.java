@@ -197,11 +197,11 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
             continue;
          }
 
-         if (this.isTargetOutOfReach(simulatedPlayer, box, target)) {
+//         if (this.isTargetOutOfReach(simulatedPlayer, box, target)) {
             return ticks;
-         }
+//         }
 
-         simulatedPlayer.tick();
+//         simulatedPlayer.tick();
       }
 
       return 0;
