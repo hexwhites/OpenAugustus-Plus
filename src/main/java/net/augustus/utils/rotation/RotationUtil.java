@@ -2020,7 +2020,7 @@ public class RotationUtil implements MC {
    public static Vec3 getNearestPointFromEntity(Entity entity, Entity entity2) {
       Vec3 positionEyes = entity.getPositionEyes(1.0F);
       float collisionBorderSize = entity2.getCollisionBorderSize();
-      AxisAlignedBB box = entity2.getEntityBoundingBox().expand((double)collisionBorderSize, (double)collisionBorderSize, (double)collisionBorderSize);
+      AxisAlignedBB box = entity2.getEntityBoundingBox().expand(collisionBorderSize, collisionBorderSize, collisionBorderSize);
       double d = MathHelper.clamp_double(positionEyes.xCoord, box.minX, box.maxX);
       double d2 = MathHelper.clamp_double(positionEyes.yCoord, box.minY, box.maxY);
       double d3 = MathHelper.clamp_double(positionEyes.zCoord, box.minZ, box.maxZ);

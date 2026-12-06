@@ -130,7 +130,6 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
             event.setApplySecondStage(true);
             event.setSlowDownFactor(((Velocity)this.parentModule).attackSlowdownCount == 0 ? hitMotionMultiplier2 : this.xzOnHitAtDoubleHit.getValue());
             event.setSprint(false);
-            Augustus.getInstance().getClass();
          }
       }
    }
