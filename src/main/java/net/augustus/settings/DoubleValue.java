@@ -250,7 +250,7 @@ public class DoubleValue extends Setting {
    public void randomize() {
       if (this.getName().contains("frequency")) {
          this.setValue(MathStatisticsUtil.lerp(this.minValue, 5.0, Math.random()));
-      } else if (this.getDisplayName().contains("Rate of change")) {
+      } else if (this.getBaseDisplayName().contains("Rate of change")) {
          this.setValue(MathStatisticsUtil.lerp(this.minValue, 5.0, Math.random()));
       } else {
          this.setValue(MathStatisticsUtil.lerp(this.minValue, this.maxValue, Math.random()));

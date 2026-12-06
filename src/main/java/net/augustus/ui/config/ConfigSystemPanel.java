@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.network.PacketThreadUtil;
 import org.lwjgl.opengl.GL11;
 
 public class ConfigSystemPanel extends ClickGuiWindow {
@@ -43,6 +44,11 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    private int userConfigsScrollOffset;
    private final SmoothScrollBar userConfigsScrollBar;
    public final CopyOnWriteArrayList<AbstractConfigListItem> userConfigs;
+   public final CopyOnWriteArrayList<AbstractConfigListItem> onlineConfigs;
+   private final SmoothScrollBar onlineConfigsScrollBar;
+   private int onlineConfigsScrollOffset;
+   private CompletableFuture<Boolean> downloadFuture;
+   private static final float ONLINE_CONFIGS_HEADER_WIDTH;
    private static final float FOLDER_BUTTON_SMALL_WIDTH;
    private static final float CREATE_BUTTON_WIDTH;
    private static final float REFRESH_BUTTON_WIDTH;
@@ -93,6 +99,44 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       this.mergeAndSortUserConfigs();
    }
 
+   private void scanOnlineConfigDirectory() {
+      List<AbstractConfigListItem> items = new ArrayList<>();
+      File[] files = new File(ConfigManager.ONLINE_CONFIGS_DIRECTORY).listFiles(file -> file.getName().endsWith(".json"));
+      if (files != null) {
+         for (File file : files) {
+            String name = file.getName().substring(0, file.getName().length() - 5);
+            String[] info = Augustus.getInstance().getConfigManager().moduleConfigStorage.getConfigHeaderInfo(name, "onlineConfigs");
+            items.add(new AbstractConfigListItem(name, info == null ? "" : info[info.length - 1], info == null ? "" : info[1], info == null ? "" : info[2], false) {
+               @Override
+               public void loadConfig() {
+                  Augustus.getInstance().getConfigManager().snapshotAll();
+                  Augustus.getInstance().getConfigManager().moduleConfigStorage.loadConfig(this.getConfigName(), "onlineConfigs");
+               }
+            });
+         }
+      }
+
+      items.sort(Comparator.comparing(item -> item.getConfigName().toLowerCase()));
+      this.onlineConfigs.clear();
+      this.onlineConfigs.addAll(items);
+   }
+
+   private void downloadOnlineConfigs() {
+      if (this.downloadFuture != null && !this.downloadFuture.isDone()) {
+         notifyConfigStatus("The download is still running...", NotificationLevel.INFO);
+         return;
+      }
+
+      notifyConfigStatus("Started configs download...", NotificationLevel.INFO);
+      this.downloadFuture = CompletableFuture.supplyAsync(ConfigManager::downloadOnlineConfigs);
+      this.downloadFuture.thenAccept(success -> {
+         this.reloadAllConfigs();
+         PacketThreadUtil.runOnMainThreadImmediate(
+            () -> notifyConfigStatus(success ? "Finished configs download successfully." : "Failed to download configs.", success ? NotificationLevel.INFO : NotificationLevel.ERROR)
+         );
+      });
+   }
+
    private void onLocalConfigFileModified(File file) {
       this.removeConfigEntryForFile(file);
       this.loadLocalConfigEntry(file);
@@ -120,6 +164,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    }
 
    static {
+      ONLINE_CONFIGS_HEADER_WIDTH = FontManager.consolas32.getStringWidth("OnlineConfigs");
       String str2 = "MyConfigs";
       MY_CONFIGS_HEADER_WIDTH = FontManager.consolas32.getStringWidth(str2);
       String str4 = "Create";
@@ -203,10 +248,11 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          n -= this.getX();
          n2 -= this.getY();
          GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
-         int n3 = this.getWidth() / 4;
+         int n3 = this.getWidth() / 3;
          int colorInt = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
-         RenderUtil.drawRect3(n3 * 3 - 1, 30, n3 * 3 + 1, this.getHeight(), colorInt);
-         RenderUtil.drawRect3(0, 82, n3 * 3, 84, colorInt);
+         RenderUtil.drawRect3(n3 - 1, 30, n3 + 1, this.getHeight(), colorInt);
+         RenderUtil.drawRect3(n3 * 2 - 1, 30, n3 * 2 + 1, this.getHeight(), colorInt);
+         RenderUtil.drawRect3(0, 82, n3 * 2, 84, colorInt);
          this.drawClassicOutline();
          int colorInt2 = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          GL11.glEnable(3089);
@@ -217,26 +263,42 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             (float)(this.getY() + this.getHeight()),
             1.0
          );
-         double d = (double)((int)((float)(n3 * 3) / 2.0F - MY_CONFIGS_HEADER_WIDTH / 2.0F));
-         double d4 = 50.0;
-         double d5 = d;
-         String str3 = "MyConfigs";
-         this.headerFont.drawString(str3, d5, d4, colorInt2);
+         this.headerFont.drawString("OnlineConfigs", (double)((int)((float)n3 / 2.0F - ONLINE_CONFIGS_HEADER_WIDTH / 2.0F)), 50.0, colorInt2);
+         this.headerFont.drawString("MyConfigs", (double)((int)((float)n3 + (float)n3 / 2.0F - MY_CONFIGS_HEADER_WIDTH / 2.0F)), 50.0, colorInt2);
          int n13;
          int n14;
          int n19;
          RenderUtil.scissorRectScaled(
             (float)(this.getX() + this.cornerRadius),
             (float)(this.getY() + 90),
-            (float)(this.getX() + n3 * 3 - 3),
+            (float)(this.getX() + n3 - 3),
+            (float)(this.getY() + this.getHeight() - this.cornerRadius),
+            1.0
+         );
+         int onlineHeight = 0;
+
+         for (AbstractConfigListItem onlineConfig : this.onlineConfigs) {
+            int itemWidth = n3 - 3;
+            int itemX = (int)((float)itemWidth / 2.0F - this.itemFont.getStringWidth(onlineConfig.getConfigName()) / 2.0F);
+            onlineConfig.renderItem(itemX, 90 + onlineHeight + this.onlineConfigsScrollOffset, itemWidth, (int)this.itemFont.getFontHeight(), n, n2, this.itemFont, false);
+            onlineHeight += 25;
+         }
+
+         this.onlineConfigsScrollBar.drawVerticalBar(n3 - 15, (byte)90, n3 - 5, this.getHeight() - this.cornerRadius, 90 - this.onlineConfigsScrollOffset, onlineHeight, colorInt);
+         this.onlineConfigsScrollOffset = this.onlineConfigsScrollBar
+            .updateScrollOffset(onlineHeight, (byte)90, this.getHeight() - this.cornerRadius, this.onlineConfigsScrollOffset, 0, (byte)90, n3, this.getHeight() - this.cornerRadius - 90, n, n2);
+         RenderUtil.scissorRectScaled(
+            (float)(this.getX() + n3 + 3),
+            (float)(this.getY() + 90),
+            (float)(this.getX() + n3 * 2 - 3),
             (float)(this.getY() + this.getHeight() - this.cornerRadius),
             1.0
          );
          int n23 = 0;
 
          for (AbstractConfigListItem configListItem2 : this.userConfigs) {
-            int n24 = n3 * 3 - 3;
-            int n25 = (int)(((float)n24 / 2.0F) - this.itemFont.getStringWidth(configListItem2.getConfigName()) / 2.0F);
+            int n24 = n3 - 3;
+            int n25 = (int)((float)n3 + ((float)n24 / 2.0F) - this.itemFont.getStringWidth(configListItem2.getConfigName()) / 2.0F);
             int n26 = 90 + n23 + this.userConfigsScrollOffset;
             n14 = (int)this.itemFont.getFontHeight();
             boolean flag2 = configListItem2.getConfigName().equals(this.selectedConfigName);
@@ -245,16 +307,16 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          }
 
          SmoothScrollBar smoothScrollBar = this.userConfigsScrollBar;
-         int n30 = n3 * 3 - 15;
-         n13 = n3 * 3 - 5;
+         int n30 = n3 * 2 - 15;
+         n13 = n3 * 2 - 5;
          n14 = this.getHeight() - this.cornerRadius;
          smoothScrollBar.drawVerticalBar(n30, (byte)90, n13, n14, 90 - this.userConfigsScrollOffset, n23, colorInt);
          SmoothScrollBar userConfigsScrollBar2 = this.userConfigsScrollBar;
          n14 = this.getHeight() - this.cornerRadius;
          n19 = this.userConfigsScrollOffset;
-         this.userConfigsScrollOffset = userConfigsScrollBar2.updateScrollOffset(n23, (byte)90, n14, n19, 0, (byte)90, n3 * 3, this.getHeight() - this.cornerRadius - 90, n, n2);
+         this.userConfigsScrollOffset = userConfigsScrollBar2.updateScrollOffset(n23, (byte)90, n14, n19, n3, (byte)90, n3, this.getHeight() - this.cornerRadius - 90, n, n2);
          RenderUtil.scissorRectScaled(
-            (float)(this.getX() + n3 * 3 + 3),
+            (float)(this.getX() + n3 * 2 + 3),
             (float)(this.getY() + 40),
             (float)(this.getX() + this.getWidth() - this.cornerRadius),
             (float)(this.getY() + this.getHeight() - this.cornerRadius),
@@ -262,14 +324,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          );
          int n55 = 50;
          CustomFontUtil headerFont2 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - CREATE_BUTTON_WIDTH / 2.0F));
+         double d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - CREATE_BUTTON_WIDTH / 2.0F));
          double d8 = (double)n55;
          int hoveredColor = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - CREATE_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - CREATE_BUTTON_WIDTH / 2.0F - 10.0F),
             47,
             (int)CREATE_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -278,14 +340,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          headerFont2.drawString("Create", d10, d8, hoveredColor);
          n55 += 35;
          CustomFontUtil headerFont3 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - LOAD_BUTTON_WIDTH / 2.0F));
+         d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - LOAD_BUTTON_WIDTH / 2.0F));
          double d11 = (double)n55;
          int hoveredColor2 = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - LOAD_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - LOAD_BUTTON_WIDTH / 2.0F - 10.0F),
             82,
             (int)LOAD_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -294,14 +356,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          headerFont3.drawString("Load", d13, d11, hoveredColor2);
          n55 += 35;
          CustomFontUtil headerFont4 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - SAVE_BUTTON_WIDTH / 2.0F));
+         d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - SAVE_BUTTON_WIDTH / 2.0F));
          double d14 = (double)n55;
          int hoveredColor3 = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - SAVE_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - SAVE_BUTTON_WIDTH / 2.0F - 10.0F),
             117,
             (int)SAVE_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -310,14 +372,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          headerFont4.drawString("Save", d16, d14, hoveredColor3);
          n55 += 35;
          CustomFontUtil headerFont5 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - FOLDER_BUTTON_WIDTH / 2.0F));
+         d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - FOLDER_BUTTON_WIDTH / 2.0F));
          double d17 = (double)n55;
          int hoveredColor4 = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - FOLDER_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - FOLDER_BUTTON_WIDTH / 2.0F - 10.0F),
             152,
             (int)FOLDER_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -326,14 +388,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          headerFont5.drawString("Folder", d19, d17, hoveredColor4);
          n55 += 35;
          CustomFontUtil headerFont6 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - REFRESH_BUTTON_WIDTH / 2.0F));
+         d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - REFRESH_BUTTON_WIDTH / 2.0F));
          double d20 = (double)n55;
          int hoveredColor5 = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - REFRESH_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - REFRESH_BUTTON_WIDTH / 2.0F - 10.0F),
             187,
             (int)REFRESH_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -342,14 +404,14 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          headerFont6.drawString("Refresh", d22, d20, hoveredColor5);
 
          CustomFontUtil headerFont8 = this.headerFont;
-         d = (double)((int)((float)(n3 * 3) + (float)n3 / 2.0F - DELETE_BUTTON_WIDTH / 2.0F));
+         d = (double)((int)((float)(n3 * 2) + (float)n3 / 2.0F - DELETE_BUTTON_WIDTH / 2.0F));
          double d26 = (double)((float)this.getHeight() - this.headerFont.getFontHeight() - 2.0F - (float)this.cornerRadius);
          int hoveredColor7 = RenderUtil.getHoveredColor(
             colorInt2,
             0.2,
             n,
             n2,
-            (int)((float)(n3 * 3) + (float)n3 / 2.0F - DELETE_BUTTON_WIDTH / 2.0F - 10.0F),
+            (int)((float)(n3 * 2) + (float)n3 / 2.0F - DELETE_BUTTON_WIDTH / 2.0F - 10.0F),
             (int)((float)this.getHeight() - this.headerFont.getFontHeight() - 2.0F - (float)this.cornerRadius - 3.0F),
             (int)DELETE_BUTTON_SMALL_WIDTH + 20,
             (int)this.itemFont.getFontHeight() + 6
@@ -359,6 +421,10 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          GL11.glDisable(3089);
          n14 = this.getWidth();
          if (this.isMouseOver((byte)0, (byte)0, n14, this.getHeight() - this.cornerRadius, n, n2)) {
+            for (AbstractConfigListItem onlineConfig : this.onlineConfigs) {
+               onlineConfig.renderTooltip();
+            }
+
             for (AbstractConfigListItem configListItem5 : this.userConfigs) {
                configListItem5.renderTooltip();
             }
@@ -373,6 +439,8 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       super(str, n, n2, n3, n4);
       this.userConfigs = new CopyOnWriteArrayList<>();
       this.userConfigsScrollBar = new SmoothScrollBar();
+      this.onlineConfigs = new CopyOnWriteArrayList<>();
+      this.onlineConfigsScrollBar = new SmoothScrollBar();
       this.userConfigsScrollOffset = 0;
       this.itemFont = FontManager.consolas30;
       this.headerFont = FontManager.consolas32;
@@ -395,7 +463,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    @Override
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (this.isVisible()) {
-         int n = this.getWidth() / 4;
+         int n = this.getWidth() / 3;
          super.mouseClicked(mouseX, mouseY, mouseButton);
          ScaledResolution sr = new ScaledResolution(mc);
          mouseX *= sr.getScaleFactor();
@@ -406,7 +474,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          if (!Augustus.getInstance().isConfigEditingEnabled()) {
             Augustus.getInstance().getClass();
          } else {
-            float f = (float)(n * 3) + (float)n / 2.0F;
+            float f = (float)(n * 2) + (float)n / 2.0F;
             String str = "Create";
             f = (float)((int)(f - this.headerFont.getStringWidth(str) / 2.0F - 10.0F));
             String str2 = "Create";
@@ -419,7 +487,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             }
          }
 
-         float f2 = (float)(n * 3) + (float)n / 2.0F;
+         float f2 = (float)(n * 2) + (float)n / 2.0F;
          int n2;
          String str3 = "Load";
          f2 = (float)((int)(f2 - this.headerFont.getStringWidth(str3) / 2.0F - 10.0F));
@@ -434,7 +502,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          if (!Augustus.getInstance().isConfigEditingEnabled()) {
             Augustus.getInstance().getClass();
          } else {
-            f2 = (float)(n * 3) + (float)n / 2.0F;
+            f2 = (float)(n * 2) + (float)n / 2.0F;
             String str7 = "Save";
             f2 = (float)((int)(f2 - this.headerFont.getStringWidth(str7) / 2.0F - 10.0F));
             String str8 = "Save";
@@ -451,7 +519,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             }
          }
 
-         f2 = (float)(n * 3) + (float)n / 2.0F;
+         f2 = (float)(n * 2) + (float)n / 2.0F;
          String str12 = "Folder";
          f2 = (float)((int)(f2 - this.headerFont.getStringWidth(str12) / 2.0F - 10.0F));
          String str13 = "Folder";
@@ -470,22 +538,18 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             System.out.println("Opend Folder");
          }
 
-         f2 = (float)(n * 3) + (float)n / 2.0F;
+         f2 = (float)(n * 2) + (float)n / 2.0F;
          String str14 = "Refresh";
          f2 = (float)((int)(f2 - this.headerFont.getStringWidth(str14) / 2.0F - 10.0F));
          String str15 = "Refresh";
          if (RenderUtil.isHovered(f2, 187.0F, (float)((int)this.itemFont.getStringWidth(str15) + 20), (float)((int)this.itemFont.getFontHeight() + 6), mouseX, mouseY)
             )
           {
-            if (this.refreshFuture == null || this.refreshFuture.isDone()) {
-               this.refreshFuture = CompletableFuture.runAsync(() -> this.reloadAllConfigs());
-            }
-            NotificationLevel info = NotificationLevel.INFO;
-            notifyConfigStatus("Started searching for new configs...", info);
+            this.downloadOnlineConfigs();
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
          }
 
-         f2 = (float)(n * 3) + (float)n / 2.0F;
+         f2 = (float)(n * 2) + (float)n / 2.0F;
          String str18 = "Delete";
          f2 = (float)((int)(f2 - this.headerFont.getStringWidth(str18) / 2.0F - 10.0F));
          float f3 = (float)((int)((float)this.getHeight() - this.headerFont.getFontHeight() - 2.0F - (float)this.cornerRadius - 3.0F));
@@ -507,9 +571,9 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          }
 
          for (AbstractConfigListItem configListItem5 : this.userConfigs) {
-            int n24 = this.getX() + this.cornerRadius;
+            int n24 = this.getX() + n + 3;
             n2 = this.getY() + 90;
-            int n25 = this.getX() + n * 3 - 3;
+            int n25 = this.getX() + n * 2 - 3;
             n3 = this.getY() + this.getHeight() - this.cornerRadius;
             boolean isMouseWithinBounds = this.isMouseWithinBounds(n24, n2, n25, n3, mouseX + this.getX(), mouseY + this.getY());
             if (isMouseWithinBounds && configListItem5.getFontRenderer() != null) {
@@ -524,6 +588,12 @@ public class ConfigSystemPanel extends ClickGuiWindow {
                configListItem5.mouseClicked(mouseX, mouseY, mouseButton);
             }
          }
+
+         if (this.isMouseWithinBounds(this.getX() + this.cornerRadius, this.getY() + 90, this.getX() + n - 3, this.getY() + this.getHeight() - this.cornerRadius, mouseX + this.getX(), mouseY + this.getY())) {
+            for (AbstractConfigListItem onlineConfig : this.onlineConfigs) {
+               onlineConfig.mouseClicked(mouseX, mouseY, mouseButton);
+            }
+         }
       }
    }
 
@@ -535,6 +605,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
 
    private void reloadAllConfigs() {
       this.scanLocalConfigDirectory();
+      this.scanOnlineConfigDirectory();
    }
 
    @Override

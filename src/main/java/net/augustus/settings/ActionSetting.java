@@ -19,12 +19,10 @@ public class ActionSetting extends Setting {
    @Override
    public void render(int n, int n2, int n3, int n4, int n5, int n6, CustomFontUtil customFontUtil, boolean flag) {
       super.render(n, n2, n3, n4, n5, n6, customFontUtil, flag);
-      if (this.prefixWidth == -1) {
-         this.prefixWidth = (int)customFontUtil.getStringWidth("Action: ");
-      }
-
+      String prefix = SettingNameManager.translate("Action") + ": ";
       String displayName2 = this.getDisplayName();
-      if (this.consumeLabelDirty(this.labelWidth == -1)) {
+      if (this.consumeLabelDirty(this.labelWidth == -1 || this.prefixWidth == -1)) {
+         this.prefixWidth = (int)customFontUtil.getStringWidth(prefix);
          this.labelWidth = (int)customFontUtil.getStringWidth(displayName2);
       }
 
@@ -34,7 +32,7 @@ public class ActionSetting extends Setting {
          double d = (double)n3;
          double d2 = (double)n4;
          double d3 = d;
-         customFontUtil.drawString("Action: ", d3, d2, colorInt);
+         customFontUtil.drawString(prefix, d3, d2, colorInt);
          d = (double)(n3 + this.prefixWidth);
          customFontUtil.drawString(displayName2, d, (double)n4, RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n3 + this.prefixWidth - 8, n4 - 4, this.labelWidth + 16, (int)(customFontUtil.getFontHeight() + 5.0F)));
       }

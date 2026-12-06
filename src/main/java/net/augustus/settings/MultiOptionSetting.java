@@ -39,7 +39,7 @@ public class MultiOptionSetting extends Setting {
             if (selectableOption.isVisible()) {
                String name = selectableOption.getName();
                if (!name.isEmpty()) {
-                  int stringWidth = (int)this.renderFont.getStringWidth(name);
+                  int stringWidth = (int)this.renderFont.getStringWidth(SettingNameManager.displayOption(this, name));
                   renderX2 = (float)(n + stringWidth);
                   String str2;
                   if (i < this.options.length - 1) {
@@ -64,7 +64,7 @@ public class MultiOptionSetting extends Setting {
                      break;
                   }
 
-                  n += (int)this.renderFont.getStringWidth(name);
+                  n += (int)this.renderFont.getStringWidth(SettingNameManager.displayOption(this, name));
                   if (i < this.options.length - 1) {
                      String str4 = ", ";
                      n += (int)this.renderFont.getStringWidth(str4);
@@ -131,7 +131,7 @@ public class MultiOptionSetting extends Setting {
                if (selectableOption.isVisible()) {
                   String name = selectableOption.getName();
                   if (!name.isEmpty()) {
-                     int stringWidth = (int)this.renderFont.getStringWidth(name);
+                     int stringWidth = (int)this.renderFont.getStringWidth(SettingNameManager.displayOption(this, name));
                      renderX2 = (float)(n + stringWidth);
                      String str2;
                      if (i < this.options.length - 1) {
@@ -155,7 +155,7 @@ public class MultiOptionSetting extends Setting {
                         break;
                      }
 
-                     n += (int)this.renderFont.getStringWidth(name);
+                     n += (int)this.renderFont.getStringWidth(SettingNameManager.displayOption(this, name));
                      if (i < this.options.length - 1) {
                         String str4 = ", ";
                         n += (int)this.renderFont.getStringWidth(str4);
@@ -227,7 +227,7 @@ public class MultiOptionSetting extends Setting {
             this.optionWidthCache.clear();
 
             for (SelectableOption selectableOption : this.options) {
-               this.optionWidthCache.put(selectableOption.getName(), (int)customFontUtil.getStringWidth(selectableOption.getName()));
+               this.optionWidthCache.put(selectableOption.getName(), (int)customFontUtil.getStringWidth(SettingNameManager.displayOption(this, selectableOption.getName())));
             }
          }
 
@@ -250,7 +250,7 @@ public class MultiOptionSetting extends Setting {
                         ? RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F))
                         : RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F));
                      d = (double)n7;
-                     customFontUtil.drawString(name3, d, (double)n8, n9);
+                     customFontUtil.drawString(SettingNameManager.displayOption(this, name3), d, (double)n8, n9);
                      n7 += num;
                      if (i < this.options.length - 1) {
                         d = (double)n7;

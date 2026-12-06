@@ -50,7 +50,10 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
          } else {
             String name = configProperty.getName();
             ModuleManager moduleManager = Augustus.getInstance().getModuleManager();
-            if (name.endsWith("Groupygroupy")) {
+            // The GUI language is a personal choice, so loading a config must not reset it.
+            if (configProperty == moduleManager.clickGui.language) {
+               return false;
+            } else if (name.endsWith("Groupygroupy")) {
                return false;
             } else if (name.contains("Blur")) {
                return moduleManager.blur.isLoadFromConfig();

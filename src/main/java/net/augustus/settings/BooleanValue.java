@@ -42,7 +42,7 @@ public class BooleanValue extends Setting {
          int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          double d = (double)n3;
          customFontUtil.drawString(str, d, (double)n4, colorInt);
-         String str2 = String.valueOf(this.getValue());
+         String str2 = SettingNameManager.translate(String.valueOf(this.getValue()));
          float f = this.getValue() ? 32.0F : 40.0F;
          GlStateManager.enableBlend();
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);

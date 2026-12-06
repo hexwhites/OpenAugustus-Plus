@@ -19,6 +19,7 @@ import java.util.List;
 import net.augustus.modules.FeatureBase;
 import net.augustus.modules.Module;
 import net.augustus.settings.SettingGroup;
+import net.augustus.settings.SettingNameManager;
 import org.lwjgl.opengl.Display;
 
 public class ModuleSettingsPanel {
@@ -100,7 +101,7 @@ public class ModuleSettingsPanel {
       double d3 = (double)(n3 - 60);
       int hoveredColor = RenderUtil.getHoveredColor(ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0), 0.2, n, n2, n3 - 60, 4, 40, 17);
       double d4 = 4.0;
-      headerFont2.drawString("Reset", d3, d4, hoveredColor);
+      headerFont2.drawString(SettingNameManager.translate("Reset"), d3, d4, hoveredColor);
       int n10 = module.renderSettingsHeader((byte)0, (int)(this.headerFont.getFontHeight() + 10.0F), n, n2, this.settingFont, flag);
       int n11 = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
       RenderUtil.scissorRectScaled(

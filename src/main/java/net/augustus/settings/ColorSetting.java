@@ -465,7 +465,7 @@ public class ColorSetting extends Setting {
                d = (double)(n3 + n16);
                double d18 = (double)(n4 + n32);
                double d19 = d;
-               customFontUtil.drawString("FadeColor:", d19, d18, colorInt);
+               customFontUtil.drawString(SettingNameManager.translate("FadeColor") + ":", d19, d18, colorInt);
                n32 += 25;
                primaryHsb2 = this.fadeHsb;
                ColorHueSliderComponent fadeHueSlider2 = this.fadeHueSlider;

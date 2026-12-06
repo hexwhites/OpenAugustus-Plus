@@ -29,6 +29,7 @@ import net.augustus.modules.misc.ClientAntiCheat;
 import net.augustus.modules.RotationModule;
 import net.augustus.modules.EntityRotationModule;
 import net.augustus.settings.SettingGroup;
+import net.augustus.settings.SettingNameManager;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.opengl.GL11;
@@ -144,7 +145,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             1.0
          );
          if (!ClickGuiScreen.configEditable || ClickGuiScreen.protectedConfigCreator) {
-            this.moduleFont.drawString("config protected but feel free to edit :)", 120.0, 6.0, Color.GREEN.getRGB());
+            this.moduleFont.drawString(SettingNameManager.translate("config protected but feel free to edit :)"), 120.0, 6.0, Color.GREEN.getRGB());
          }
 
          int colorInt = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
@@ -371,14 +372,14 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
          double d3 = d2;
          double d4 = d;
-         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
+         consolas30.drawString(SettingNameManager.translate("Import Settings"), d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = (double)(this.contextMenuX + 2);
          d2 = (double)(this.contextMenuY + 2 + 19);
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
          double d5 = d2;
          double d6 = d;
-         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
+         consolas30.drawString(SettingNameManager.translate("Export Settings"), d6, d5, hoveredColor2);
       }
    }
 
@@ -507,14 +508,14 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
          double d3 = d2;
          double d4 = d;
-         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
+         consolas30.drawString(SettingNameManager.translate("Import Settings"), d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = (double)(this.contextMenuX + 2);
          d2 = (double)(this.contextMenuY + 2 + 19);
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
          double d5 = d2;
          double d6 = d;
-         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
+         consolas30.drawString(SettingNameManager.translate("Export Settings"), d6, d5, hoveredColor2);
       }
    }
 
@@ -678,28 +679,28 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
          double d3 = d2;
          double d4 = d;
-         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
+         consolas30.drawString(SettingNameManager.translate("Import Settings"), d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = (double)(this.contextMenuX + 2);
          d2 = (double)(this.contextMenuY + 21);
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
          double d5 = d2;
          double d6 = d;
-         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
+         consolas30.drawString(SettingNameManager.translate("Export Settings"), d6, d5, hoveredColor2);
          consolas30 = FontManager.consolas30;
          d = (double)(this.contextMenuX + 2);
          d2 = (double)(this.contextMenuY + 40);
          int hoveredColor3 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 40, 130, 19);
          double d7 = d2;
          double d8 = d;
-         consolas30.drawString("LoadFromConfig", d8, d7, hoveredColor3);
+         consolas30.drawString(SettingNameManager.translate("LoadFromConfig"), d8, d7, hoveredColor3);
          consolas30 = FontManager.consolas30;
          d = (double)(this.contextMenuX + 2);
          d2 = (double)(this.contextMenuY + 59);
          int hoveredColor4 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 59, 130, 19);
          double d9 = d2;
          double d10 = d;
-         consolas30.drawString("ShowInArrayList", d10, d9, hoveredColor4);
+         consolas30.drawString(SettingNameManager.translate("ShowInArrayList"), d10, d9, hoveredColor4);
       }
    }
 

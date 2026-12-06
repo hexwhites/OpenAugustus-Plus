@@ -19,7 +19,7 @@ public class TextLabelSetting extends Setting {
          int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          double d = (double)n3;
          double d2 = (double)n4;
-         customFontUtil.drawString(this.text, d, d2, colorInt);
+         customFontUtil.drawString(SettingNameManager.translate(this.text), d, d2, colorInt);
       }
    }
 

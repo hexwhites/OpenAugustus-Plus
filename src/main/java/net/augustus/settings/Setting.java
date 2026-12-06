@@ -42,6 +42,8 @@ public abstract class Setting extends AbstractFeature {
    private String translatedName;
    private final SettingGroup parentGroup;
    private boolean labelDirty;
+   private int labelGeneration;
+   private boolean nameLabel;
    public int tooltipAnchorY;
    private static String controlFlowMarker;
 
@@ -49,7 +51,11 @@ public abstract class Setting extends AbstractFeature {
    }
 
    public String getDisplayName() {
-      return this.translatedName.isEmpty() ? this.displayName : this.translatedName;
+      return this.translatedName.isEmpty() ? (this.nameLabel ? this.displayName : SettingNameManager.translate(this.displayName)) : this.translatedName;
+   }
+
+   public String getBaseDisplayName() {
+      return this.displayName;
    }
 
    public Setting withChangeListener(SettingChangeListener listener) {
@@ -249,6 +255,11 @@ public abstract class Setting extends AbstractFeature {
       }
    }
 
+   public Setting markName() {
+      this.nameLabel = true;
+      return this;
+   }
+
    public Setting markVisualOnly() {
       this.visualOnly = true;
       return this;
@@ -288,9 +299,11 @@ public abstract class Setting extends AbstractFeature {
    }
 
    public boolean consumeLabelDirty(boolean flag) {
-      boolean flag2 = this.labelDirty || flag;
+      int generation = SettingNameManager.getLabelGeneration();
+      boolean flag2 = this.labelDirty || flag || this.labelGeneration != generation;
       if (flag2) {
          this.labelDirty = false;
+         this.labelGeneration = generation;
       }
 
       return flag2;

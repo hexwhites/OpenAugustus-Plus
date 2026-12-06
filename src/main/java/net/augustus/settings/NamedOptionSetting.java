@@ -42,6 +42,9 @@ public class NamedOptionSetting extends Setting {
    private void updateLabelWidth() {
       if (this.consumeLabelDirty(this.labelWidth == -1)) {
          this.labelWidth = (int)FontManager.consolas30Booleans.getStringWidth(this.getDisplayName() + ": ");
+         if (this.options != null) {
+            this.applyOptions(this.options);
+         }
       }
    }
 
@@ -97,7 +100,7 @@ public class NamedOptionSetting extends Setting {
                         : RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F));
                      boolean flag3 = n9 < this.getOptions().length - 1;
                      d = (double)n7;
-                     customFontUtil.drawString(displayName2, d, (double)n8, n10);
+                     customFontUtil.drawString(SettingNameManager.displayOption(this, displayName2), d, (double)n8, n10);
                      n7 += num;
                      if (flag3) {
                         d = (double)n7;
@@ -148,7 +151,7 @@ public class NamedOptionSetting extends Setting {
 
    @Override
    public void randomize() {
-      if (!this.getDisplayName().contains("Point selection mode")) {
+      if (!this.getBaseDisplayName().contains("Point selection mode")) {
          this.setSelectedOption(this.options[ThreadLocalRandom.current().nextInt(this.options.length)]);
       }
    }
@@ -218,7 +221,7 @@ public class NamedOptionSetting extends Setting {
          if (enumSettingOption != null) {
             String displayName2 = enumSettingOption.getDisplayName();
             if (displayName2 != null) {
-               this.optionWidthCache.put(displayName2, (int)FontManager.consolas30Booleans.getStringWidth(displayName2));
+               this.optionWidthCache.put(displayName2, (int)FontManager.consolas30Booleans.getStringWidth(SettingNameManager.displayOption(this, displayName2)));
             }
          }
       }

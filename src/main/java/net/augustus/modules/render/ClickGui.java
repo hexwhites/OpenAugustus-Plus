@@ -27,7 +27,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 public class ClickGui extends Module implements DownloadTerrainListener, TickListener {
    public final StringValue style;
    public final StringValue sorting;
-   public BooleanValue germanMode;
+   public final StringValue language;
    public final BooleanValue openInInventory;
    public final BlurShadowSettings clickGui;
    public final BooleanValue outline;
@@ -52,14 +52,12 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       StringValue booleansSetting = new StringValue(this, "Sorting", "Alphabet", new String[]{"Random", "Length", "Alphabet"});
       SettingChangeListener listener = () -> this.sortCategoryModules();
       this.sorting = (StringValue)booleansSetting.withChangeListener(listener);
-      BooleanValue booleanValue = new BooleanValue(this, "GermanMode", false);
+      StringValue languageSetting = new StringValue(this, "Language", "English", new String[]{"English", "German", "Russian"});
       listener = () -> {
-
-         for (Module module : (Iterable<Module>)(ClientManagers.moduleManager.getModules())) {
-            module.setName(this.germanMode.getValue() ? module.getGermanName() : module.getName());
-         }
+         this.applyModuleNames();
+         this.reloadSettingNames();
       };
-      this.germanMode = (BooleanValue)booleanValue.withChangeListener(listener);
+      this.language = (StringValue)languageSetting.withChangeListener(listener);
       this.openInInventory = new BooleanValue(this, "OpenInInventory", true);
       this.clickGui = new BlurShadowSettings(this, "ClickGui").withCustomShadowColor(Color.black);
       this.outline = new BooleanValue(this, "Outline", true);
@@ -70,9 +68,9 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.descriptions = (StringValue)booleansSetting2.withChangeListener(listener);
       StringValue booleansSetting3 = new StringValue(this, "SettingNames", "English_Default", new String[]{"English_Default", "English_New"});
       listener = () -> {
-         CompletableFuture.runAsync(() -> this.reloadSettingNames());
+         this.reloadSettingNames();
       };
-      this.settingNames = (StringValue)booleansSetting3.withChangeListener(listener);
+      this.settingNames = (StringValue)booleansSetting3.withChangeListener(listener).withVisibility(() -> !this.isRussian());
       this.moduleDescriptions = new BooleanValue(this, "ModuleDescriptions", true);
       this.settingDescriptions = new BooleanValue(this, "SettingDescriptions", true);
       this.colors = new SettingGroup(this, "Colors");
@@ -155,9 +153,22 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
 
    @Override
    public void onDownloadTerrain() {
+      this.applyModuleNames();
+   }
+
+   public boolean isGerman() {
+      return this.language.getSelectedValue().equals("German");
+   }
+
+   public boolean isRussian() {
+      return this.language.getSelectedValue().equals("Russian");
+   }
+
+   private void applyModuleNames() {
+      boolean german = this.isGerman();
 
       for (Module module : (Iterable<Module>)(ClientManagers.moduleManager.getModules())) {
-         module.setName(this.germanMode.getValue() ? module.getGermanName() : module.getName());
+         module.setName(german ? module.getGermanName() : module.getName());
       }
    }
 
@@ -194,7 +205,7 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
    }
 
    private void reloadSettingNames() {
-      Augustus.getInstance().getSettingNameManager().loadLanguageFile(this.settingNames.getSelectedValue());
+      Augustus.getInstance().getSettingNameManager().requestReload();
    }
 
    private void reloadSettingDescriptionsAsync() {
