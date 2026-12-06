@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "net.augustus"
-version = "b4.23.6"
+version = "b4.23.7"
 
 java {
     toolchain {

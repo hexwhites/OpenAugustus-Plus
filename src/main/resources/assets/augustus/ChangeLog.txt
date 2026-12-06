@@ -1,3 +1,19 @@
+b4.23.7 (06.12.2026):
+-added Language setting to ClickGui with English, German and Russian (replaces GermanMode)
+-added online configs to the config menu
+-added OpenAugustus+ mode to HUD
+-reworked TimerRangeV3 with movement simulation (experimental, not recommended for now)
+-reworked the timer range in TimeManipulation, added Threshold and MaxTargetHurtTime
+-KillAura TimerRangeFix now also works with TimeManipulation, target prediction is much better
+-improved rendering performance of Blur, Shadow, ESP, StorageESP, BedPlates, 2DItems, name tags, items and text
+-Scaffold, FastPlace AutoSwap, AutoEagle and AirPlace Fly now take blocks from the right of the hotbar first
+-improved jump timing in Velocity Legit
+-changed Augustus to OpenAugustus+ in KillMessage and Spammer
+-fixed Scaffold diagonal godbridge drifting off its line and causing falls
+-fixed Ping player model ESP not moving smoothly
+-fixed missing sounds when an incomplete assets folder was present
+-removed CustomName module and command
+
 b4.23.6 (30.11.2026):
 -added Style setting to ClickGui with Modern and Classic options
 -added TimerRangeV3 module (experimental, not recommended for now)
