@@ -1,20 +1,27 @@
 package net.augustus.discord.profile;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import net.augustus.discord.Discord;
 
 import java.util.Locale;
 
 @Getter
 @AllArgsConstructor
+@RequiredArgsConstructor
 public class Profile {
     String name;
     String inGameName;
+    String address;
 
-    public String getFormatedUserName() {
+    public Profile(String name) {
+        this.name = name;
+    }
+
+    public String getFormatedUserName(boolean colorCode) {
+        if (!colorCode) {
+            return "§7[" + name + "§7]§r";
+        }
+
         String color = "§f";
 
         for (String s : Discord.ownerList) {
@@ -24,6 +31,6 @@ public class Profile {
             }
         }
         
-        return "§7[" + color + name + "§7]§r ";
+        return "§7[" + color + name + "§7]§r";
     }
 }

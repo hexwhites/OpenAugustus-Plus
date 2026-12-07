@@ -220,63 +220,61 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    public String filterText(String str, boolean flag) {
-      if (mc.thePlayer == null) {
-         return str;
-      } else {
-         if (!flag && Discord.connected && Augustus.getInstance().getModuleManager().irc.isToggled()) {
-            for (Profile profile : IRC.profiles) {
-               if (str.contains(profile.getInGameName())) {
-                  str = StringUtils.replace(str, profile.getInGameName(), profile.getFormatedUserName() + str);
+       if (mc.thePlayer != null) {
+           if (!flag && Discord.connected && Augustus.getInstance().getModuleManager().irc.isToggled()) {
+               for (Profile profile : IRC.profiles) {
+                   if (str.contains(profile.getInGameName())) {
+                       str = StringUtils.replace(str, profile.getInGameName(), profile.getFormatedUserName(true) + " " + str);
+                   }
                }
-            }
-         }
+           }
 
-         if (ClientManagers.moduleManager.protector.isToggled()) {
-            for (String str3 : (Iterable<String>)(Augustus.getInstance().getProtectorManager().trackedNames)) {
-               if (str.contains(str3)) {
-                  String str4 = (String)Augustus.getInstance().getProtectorManager().nameMappings.get(str3);
-                  if (str4 != null) {
-                     str = StringUtils.replace(str, str3, str4);
-                  }
+           if (ClientManagers.moduleManager.protector.isToggled()) {
+               for (String str3 : (Iterable<String>) (Augustus.getInstance().getProtectorManager().trackedNames)) {
+                   if (str.contains(str3)) {
+                       String str4 = (String) Augustus.getInstance().getProtectorManager().nameMappings.get(str3);
+                       if (str4 != null) {
+                           str = StringUtils.replace(str, str3, str4);
+                       }
+                   }
                }
-            }
-         }
+           }
 
-         if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
-            boolean value = ClientManagers.moduleManager.antiStrike.useAdvancedFilter.getValue();
-            if (mc.getCurrentServerData() != null && mc.getCurrentServerData().serverIP != null && !mc.getCurrentServerData().serverIP.isEmpty()) {
-               String serverIP = mc.getCurrentServerData().serverIP;
-               str = replaceWithCachedPattern(str, serverIP, "Augustus.top", () -> this.serverIpPattern, () -> this.lastServerIp, pattern -> this.serverIpPattern = pattern, value);
-               this.lastServerIp = serverIP;
-            }
+           if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
+               boolean value = ClientManagers.moduleManager.antiStrike.useAdvancedFilter.getValue();
+               if (mc.getCurrentServerData() != null && mc.getCurrentServerData().serverIP != null && !mc.getCurrentServerData().serverIP.isEmpty()) {
+                   String serverIP = mc.getCurrentServerData().serverIP;
+                   str = replaceWithCachedPattern(str, serverIP, "Augustus.top", () -> this.serverIpPattern, () -> this.lastServerIp, pattern -> this.serverIpPattern = pattern, value);
+                   this.lastServerIp = serverIP;
+               }
 
-            if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp().isEmpty()) {
-               String str5 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp();
-               str = replaceWithCachedPattern(str, str5, "Augustus.top", () -> this.customDomainPattern, () -> this.lastCustomDomain, pattern2 -> this.customDomainPattern = pattern2, value);
-               this.lastCustomDomain = str5;
-            }
+               if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp().isEmpty()) {
+                   String str5 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp();
+                   str = replaceWithCachedPattern(str, str5, "Augustus.top", () -> this.customDomainPattern, () -> this.lastCustomDomain, pattern2 -> this.customDomainPattern = pattern2, value);
+                   this.lastCustomDomain = str5;
+               }
 
-            if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp().isEmpty()) {
-               String scoreboardLineServerIp = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp();
-               str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp(), "Augustus.top", () -> this.altDomainPattern, () -> this.lastAltDomain, pattern3 -> this.altDomainPattern = pattern3, value);
-               this.lastAltDomain = scoreboardLineServerIp;
-            }
+               if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp().isEmpty()) {
+                   String scoreboardLineServerIp = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp();
+                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp(), "Augustus.top", () -> this.altDomainPattern, () -> this.lastAltDomain, pattern3 -> this.altDomainPattern = pattern3, value);
+                   this.lastAltDomain = scoreboardLineServerIp;
+               }
 
-            if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName().isEmpty()) {
-               String str6 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName();
-               str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName(), "Augustus", () -> this.playerNamePattern, () -> this.lastPlayerName, pattern4 -> this.playerNamePattern = pattern4, value);
-               this.lastPlayerName = str6;
-            }
+               if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName().isEmpty()) {
+                   String str6 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName();
+                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName(), "Augustus", () -> this.playerNamePattern, () -> this.lastPlayerName, pattern4 -> this.playerNamePattern = pattern4, value);
+                   this.lastPlayerName = str6;
+               }
 
-            if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName().isEmpty()) {
-               String str7 = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName();
-               str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName(), "Augustus", () -> this.altPlayerNamePattern, () -> this.lastAltPlayerName, pattern5 -> this.altPlayerNamePattern = pattern5, value);
-               this.lastAltPlayerName = str7;
-            }
-         }
+               if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName().isEmpty()) {
+                   String str7 = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName();
+                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName(), "Augustus", () -> this.altPlayerNamePattern, () -> this.lastAltPlayerName, pattern5 -> this.altPlayerNamePattern = pattern5, value);
+                   this.lastAltPlayerName = str7;
+               }
+           }
+       }
+       return str;
 
-         return str;
-      }
    }
 
    public String applyTextFilters(String str) {

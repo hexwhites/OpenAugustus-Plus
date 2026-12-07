@@ -8,14 +8,13 @@ import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.hooks.EventListener;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.requests.GatewayIntent;
-
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-
-import static net.augustus.utils.interfaces.MC.mc;
 
 public class Discord extends ListenerAdapter implements EventListener {
 
@@ -24,7 +23,7 @@ public class Discord extends ListenerAdapter implements EventListener {
 
     private JDA jda;
 
-    private MessageChannel IRC_CHAT_CHANNEL, IRC_SERVER_CHANNEL;
+    private MessageChannel IRC_CHAT_CHANNEL, IRC_SERVER_CHANNEL, OWNER_LIST_CHANNEL;
 
     private long serverMessageID = -1;
 
@@ -32,9 +31,7 @@ public class Discord extends ListenerAdapter implements EventListener {
 
     private long lastSend = 0;
 
-    public static String[] ownerList = new String[] {
-        "deathlksr", "hexwhite", "kai"
-    };
+    public static List<String> ownerList = new CopyOnWriteArrayList<>();
 
     public void init() {
         connected = false;
@@ -66,9 +63,14 @@ public class Discord extends ListenerAdapter implements EventListener {
                 if (name.equals("irc-chat")) {
                     IRC_CHAT_CHANNEL = channel;
                 }
+
+                if (name.equals("owner-list")) {
+                    OWNER_LIST_CHANNEL = channel;
+                }
             }
 
             connected = true;
+            ownerList = checkOwners();
         } catch (Throwable e) {
             connected = false;
 
@@ -84,26 +86,39 @@ public class Discord extends ListenerAdapter implements EventListener {
         jda.shutdown();
     }
 
-    public void trySendServerMessage(String inGameName) {
-        if (!connected) return;
-        sendServerMessage(inGameName);
+    private void errorProcess(Throwable throwable) {
+        if (throwable instanceof ErrorResponseException) {
+            ErrorResponseException response = (ErrorResponseException) throwable;
+            if (response.getErrorResponse() == ErrorResponse.UNKNOWN_MESSAGE) {
+                serverMessageID = -1;
+            }
+        }
     }
 
-    private void sendServerMessage(String inGameName) {
-        String message = getIrcName() + ":" + inGameName;
+    private void messageProcess(Message message) {
+        serverMessageID = message.getIdLong();
+    }
+
+    public void sendServerMessage(String inGameName, String address) {
+        if (!connected) return;
+        String message = getName() + "~" + inGameName + "~" + address;
 
         if (serverMessageID != -1) {
-            IRC_SERVER_CHANNEL.editMessageById(serverMessageID, message).queue();
-        } else {
-            IRC_SERVER_CHANNEL.sendMessage(message).queue(msg -> serverMessageID = msg.getIdLong());
+            IRC_SERVER_CHANNEL.editMessageById(serverMessageID, message).queue(msg -> {}, err -> {
+                this.errorProcess(err);
+                IRC_SERVER_CHANNEL.sendMessage(message).queue(this::messageProcess);
+            });
+            return;
         }
+
+        IRC_SERVER_CHANNEL.sendMessage(message).queue(this::messageProcess);
     }
 
     private void deleteServerMessage() {
         if (serverMessageID == -1 || !connected)
             return;
 
-        IRC_SERVER_CHANNEL.deleteMessageById(serverMessageID).queue(n -> serverMessageID = -1);
+        IRC_SERVER_CHANNEL.deleteMessageById(serverMessageID).queue(n -> serverMessageID = -1, this::errorProcess);
     }
 
     public void sendIrcMessage(String message) {
@@ -116,38 +131,52 @@ public class Discord extends ListenerAdapter implements EventListener {
 
         lastSend = System.currentTimeMillis();
 
-        Profile profile = new Profile(getIrcName(), mc.getSession().getUsername());
-
-        IRC_CHAT_CHANNEL.sendMessage(profile.getFormatedUserName() + "~" + message).queue();
+        IRC_CHAT_CHANNEL.sendMessage(getName() + "~" + " " + message).queue();
     }
 
-    public String getIrcName() {
+    public String getName() {
         String discordName = DiscordRpcManager.discordUsername;
-        String windowsName = System.getProperty("user.home");
+        String windowsName = System.getProperty("user.name");
 
         return discordName.equals("") ? windowsName : discordName;
     }
 
     public List<Profile> checkUsers() {
-        if (!connected)
-            return new CopyOnWriteArrayList<>();
-
         List<Profile> profiles = new CopyOnWriteArrayList<>();
 
-        for (Message message : IRC_SERVER_CHANNEL.getIterableHistory()) {
-            String msg = message.getContentRaw();
+        if (connected) {
+            for (Message message : IRC_SERVER_CHANNEL.getIterableHistory()) {
+                String msg = message.getContentRaw();
 
-            String[] args = msg.split(":");
+                String[] args = msg.split("~");
 
-            if (args.length == 2) {
-                String name = args[0];
-                String inGameName = args[1];
+                if (args.length >= 2) {
+                    String name = args[0];
+                    String inGameName = args[1];
+                    String address = "null";
 
-                profiles.add(new Profile(name, inGameName));
+                    if (args.length > 2) {
+                        address = args[2];
+                    }
+
+                    profiles.add(new Profile(name, inGameName, address));
+                }
             }
         }
 
         return profiles;
+    }
+
+    public List<String> checkOwners() {
+        List<String> owners = new CopyOnWriteArrayList<>();
+
+        if (connected) {
+            for (Message message : OWNER_LIST_CHANNEL.getIterableHistory()) {
+                owners.add(message.getContentRaw());
+            }
+        }
+
+        return owners;
     }
 
     @Override
@@ -157,11 +186,17 @@ public class Discord extends ListenerAdapter implements EventListener {
         if (channel == IRC_CHAT_CHANNEL) {
             String[] args = event.getMessage().getContentRaw().split("~");
 
+            if (event.getMessage().getContentRaw().contains("§")) {
+                return;
+            }
+
             if (args.length == 2) {
                 String name = args[0];
                 String message = args[1];
 
-                ChatUtil.printRawChat(name + message);
+                Profile profile = new Profile(name);
+
+                ChatUtil.printRawChat("§6[§9IRC-Chat§6] " + profile.getFormatedUserName(true) + message);
             }
         }
     }

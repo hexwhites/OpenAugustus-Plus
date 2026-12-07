@@ -30,6 +30,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.Session;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -240,10 +241,12 @@ public class GuiConnecting extends GuiScreen {
                GuiConnecting.accessNetworkManager(this.guiConnecting).sendPacket(new C00Handshake(47, this.ip, this.port, EnumConnectionState.LOGIN));
             }
 
-            GuiConnecting.accessNetworkManager(this.guiConnecting).sendPacket(new C00PacketLoginStart(GuiConnecting.getMcForUnknownHost(this.guiConnecting).getSession().getProfile()));
-            AccountAuthenticator.recordServerConnection(Minecraft.getMinecraft().session.getUsername(), this.ip + (this.port == 25565 ? "" : ":" + this.port));
+            Session session = Minecraft.getMinecraft().session;
 
-            Discord.getInstance().trySendServerMessage(Minecraft.getMinecraft().getSession().getUsername());
+            GuiConnecting.accessNetworkManager(this.guiConnecting).sendPacket(new C00PacketLoginStart(GuiConnecting.getMcForUnknownHost(this.guiConnecting).getSession().getProfile()));
+            AccountAuthenticator.recordServerConnection(session.getUsername(), this.ip + (this.port == 25565 ? "" : ":" + this.port));
+
+            Discord.getInstance().sendServerMessage(session.getUsername(), ip);
             GuiConnecting.addConnectionStatus(ConnectionStatus.WAITING_FOR_RESPONSE);
          } catch (UnknownHostException e) {
             if (GuiConnecting.accessCancel(this.guiConnecting)) {
