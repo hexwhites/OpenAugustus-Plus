@@ -1,3 +1,11 @@
+b4.23.9 (07.12.2026):
+-added IRC-Chat toggle to the IRC module
+-added [IRC-Chat] prefix and colored names to IRC chat messages
+-IRC owner list is now loaded from Discord instead of being hardcoded
+-IRC server messages now include the server address
+-fixed IRC chat appearing while the client is starting
+-fixed deleted IRC server messages not being sent again
+
 b4.23.8 (07.12.2026):
 -added IRC module for online players
 -added .irc <message> command
