@@ -74,6 +74,7 @@ public class Augustus {
    private boolean configEditingEnabled;
    private boolean shuttingDown;
    private static boolean initialized = false;
+   public boolean starting = false;
 
    public static Augustus getInstance() {
       return INSTANCE;
@@ -104,6 +105,7 @@ public class Augustus {
 
    public void start() {
       MoreCosmeticsBootstrap.initialize(1);
+      starting = true;
 
       try {
          this.initializeClient();
@@ -111,7 +113,7 @@ public class Augustus {
          e.printStackTrace();
       }
 
-
+      starting = false;
    }
 
    private void initializeClient() throws IOException, InterruptedException {

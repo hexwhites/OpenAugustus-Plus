@@ -1,7 +1,9 @@
 package net.augustus.discord;
 
 import lombok.Getter;
+import net.augustus.Augustus;
 import net.augustus.discord.profile.Profile;
+import net.augustus.modules.misc.IRC;
 import net.augustus.utils.ChatUtil;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
@@ -13,6 +15,8 @@ import net.dv8tion.jda.api.hooks.EventListener;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.requests.GatewayIntent;
+import org.jspecify.annotations.NonNull;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -180,7 +184,15 @@ public class Discord extends ListenerAdapter implements EventListener {
     }
 
     @Override
-    public void onMessageReceived(MessageReceivedEvent event) {
+    public void onMessageReceived(@NonNull MessageReceivedEvent event) {
+        if (Augustus.getInstance().starting)
+            return;
+
+        IRC irc = Augustus.getInstance().getModuleManager().irc;
+
+        if (!irc.isToggled() || !irc.ircChat.getValue())
+            return;
+
         MessageChannel channel = event.getChannel();
 
         if (channel == IRC_CHAT_CHANNEL) {

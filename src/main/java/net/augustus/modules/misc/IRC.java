@@ -4,6 +4,7 @@ import net.augustus.discord.Discord;
 import net.augustus.discord.profile.Profile;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.settings.BooleanValue;
 import net.augustus.utils.ChatUtil;
 
 import java.awt.*;
@@ -18,6 +19,8 @@ public class IRC extends Module {
     private ScheduledExecutorService scheduler;
 
     public static List<Profile> profiles = new CopyOnWriteArrayList<>();
+
+    public BooleanValue ircChat = new BooleanValue("IRC-Chat", true);
 
     public IRC() {
         super("IRC", "IRC", new Color(50, 168, 149), Categorys.MISC);
