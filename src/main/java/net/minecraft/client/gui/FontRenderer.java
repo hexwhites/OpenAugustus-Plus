@@ -221,13 +221,18 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
    public String filterText(String str, boolean flag) {
        if (mc.thePlayer != null) {
-           if (!flag && Discord.connected && Augustus.getInstance().getModuleManager().irc.isToggled()) {
-               for (Profile profile : IRC.profiles) {
-                   if (str.contains(profile.getInGameName())) {
-                       str = StringUtils.replace(str, profile.getInGameName(), profile.getFormatedUserName(true) + " " + str);
-                   }
-               }
-           }
+          if (!flag && Discord.connected && Augustus.getInstance().getModuleManager().irc.isToggled()) {
+             for (Profile profile : IRC.profiles) {
+                String name = profile.getInGameName();
+                if (name == null || name.isEmpty() || !str.contains(name)) continue;
+
+                String tag = profile.getFormatedUserName(true);
+
+                if (str.contains(tag)) continue;
+
+                str = StringUtils.replaceOnce(str, name, tag + " " + name);
+             }
+          }
 
            if (ClientManagers.moduleManager.protector.isToggled()) {
                for (String str3 : (Iterable<String>) (Augustus.getInstance().getProtectorManager().trackedNames)) {
