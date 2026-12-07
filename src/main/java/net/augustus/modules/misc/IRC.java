@@ -39,7 +39,7 @@ public class IRC extends Module {
             return t;
         });
 
-        scheduler.scheduleWithFixedDelay(() -> profiles = Discord.getInstance().checkUsers(), 0, 5, TimeUnit.SECONDS);
+        scheduler.scheduleWithFixedDelay(() -> profiles = Discord.getInstance().checkUsers(), 0, 10, TimeUnit.SECONDS);
     }
 
     @Override

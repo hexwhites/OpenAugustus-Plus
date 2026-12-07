@@ -1,6 +1,8 @@
 package net.augustus.modules.misc;
 
 import java.awt.Color;
+
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.events.EventPacket;
@@ -11,8 +13,12 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
+import net.augustus.viaversion.ViaAugustus;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C03PacketPlayer;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
+import net.raphimc.vialegacy.api.util.PacketUtil;
 
 public class Fixes extends Module implements DownloadTerrainListener, PacketListener {
    private final BooleanValue intave;
@@ -25,6 +31,7 @@ public class Fixes extends Module implements DownloadTerrainListener, PacketList
    public final BooleanValue placeWhileBreak;
    private final BooleanValue noTerrainDownload;
    private final BooleanValue noReducedDebugInformation;
+   private final BooleanValue itemUse;
    public final TimeHelper unusedFixTimer;
    public final TimeHelper lastTeleportTimer;
 
@@ -46,6 +53,7 @@ public class Fixes extends Module implements DownloadTerrainListener, PacketList
       this.placeWhileBreak = new BooleanValue(this, "PlaceWhileBreak", true);
       this.noTerrainDownload = new BooleanValue(this, "NoTerrainDownload", true);
       this.noReducedDebugInformation = new BooleanValue(this, "NoReducedDebugInformation", true);
+      this.itemUse = new BooleanValue(this, "1.17-ItemUse", true);
       this.unusedFixTimer = new TimeHelper();
       this.lastTeleportTimer = new TimeHelper();
       this.hitdelayfixNonliteChance.addDefaultLayer();
@@ -84,6 +92,24 @@ public class Fixes extends Module implements DownloadTerrainListener, PacketList
    public void onPacket(EventPacket event) {
       if (event.getPacket() instanceof S08PacketPlayerPosLook) {
          this.lastTeleportTimer.reset();
+      }
+   }
+
+   @Override
+   public void onPacket2(EventPacket event) {
+      if (this.itemUse.getValue() && ViaAugustus.targetProtocolVersion.newerThanOrEqualTo(ProtocolVersion.v1_17) && event.getPacket() instanceof C08PacketPlayerBlockPlacement) {
+         event.cancel();
+
+         mc.getNetHandler().getNetworkManager().sendPacket(new C03PacketPlayer.C06PacketPlayerPosLook(
+             mc.thePlayer.posX,
+             mc.thePlayer.posY,
+             mc.thePlayer.posZ,
+             mc.thePlayer.rotationYaw,
+             mc.thePlayer.rotationPitch,
+             mc.thePlayer.onGround
+         ));
+
+         mc.getNetHandler().getNetworkManager().sendPacket(event.getPacket());
       }
    }
 
