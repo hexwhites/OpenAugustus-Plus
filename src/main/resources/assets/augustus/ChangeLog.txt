@@ -1,3 +1,10 @@
+b4.23.8 (07.12.2026):
+-added IRC module for online players
+-added .irc <message> command
+-fixed LegitVelocity FailJump and CheckFallDamage
+-changed Cosmetics to always render cosmetics of other users
+-removed the unused Tolerance setting from TimeManipulation
+
 b4.23.7 (06.12.2026):
 -added Language setting to ClickGui with English, German and Russian (replaces GermanMode)
 -added online configs to the config menu
