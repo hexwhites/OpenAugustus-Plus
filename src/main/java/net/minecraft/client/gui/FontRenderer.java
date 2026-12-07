@@ -13,9 +13,14 @@ import java.util.Random;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+
+import net.augustus.discord.Discord;
+import net.augustus.discord.profile.Profile;
 import net.augustus.font.IFontRenderer;
 import net.augustus.ClientManagers;
 import net.augustus.Augustus;
+import net.augustus.modules.ModuleManager;
+import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
@@ -218,6 +223,14 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       if (mc.thePlayer == null) {
          return str;
       } else {
+         if (!flag && Discord.connected && Augustus.getInstance().getModuleManager().irc.isToggled()) {
+            for (Profile profile : IRC.profiles) {
+               if (str.contains(profile.getInGameName())) {
+                  str = StringUtils.replace(str, profile.getInGameName(), profile.getFormatedUserName() + str);
+               }
+            }
+         }
+
          if (ClientManagers.moduleManager.protector.isToggled()) {
             for (String str3 : (Iterable<String>)(Augustus.getInstance().getProtectorManager().trackedNames)) {
                if (str.contains(str3)) {

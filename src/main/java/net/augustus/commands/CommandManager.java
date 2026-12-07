@@ -1,29 +1,7 @@
 package net.augustus.commands;
 
 import net.augustus.Augustus;
-import net.augustus.commands.impl.AlertCommand;
-import net.augustus.commands.impl.ArrayListSuffixCommand;
-import net.augustus.commands.impl.AutoRegisterCommand;
-import net.augustus.commands.impl.BindCommand;
-import net.augustus.commands.impl.BindsCommand;
-import net.augustus.commands.impl.ClickerCommand;
-import net.augustus.commands.impl.ClientSpooferCommand;
-import net.augustus.commands.impl.CrashCommand;
-import net.augustus.commands.impl.DeathMessageCommand;
-import net.augustus.commands.impl.FriendCommand;
-import net.augustus.commands.impl.FuckerCommand;
-import net.augustus.commands.impl.GcCommand;
-import net.augustus.commands.impl.HClipCommand;
-import net.augustus.commands.impl.HelpCommand;
-import net.augustus.commands.impl.IgnCommand;
-import net.augustus.commands.impl.KillMessageCommand;
-import net.augustus.commands.impl.MotionModifierCommand;
-import net.augustus.commands.impl.PanicCommand;
-import net.augustus.commands.impl.PathFinderCommand;
-import net.augustus.commands.impl.ResetBindsCommand;
-import net.augustus.commands.impl.SpammerCommand;
-import net.augustus.commands.impl.ToggleCommand;
-import net.augustus.commands.impl.VClipCommand;
+import net.augustus.commands.impl.*;
 import net.augustus.config.ConfigManager;
 import net.augustus.utils.ChatUtil;
 import net.augustus.events.EventChat;
@@ -61,6 +39,7 @@ public class CommandManager implements ChatListener {
       this.commands.add(this.alertCommand = new AlertCommand());
       this.commands.add(new PanicCommand());
       this.commands.add(new ResetBindsCommand());
+      this.commands.add(new IRCChatCommand());
    }
 
    public void onChat(EventChat event) {

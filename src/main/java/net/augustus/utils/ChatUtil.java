@@ -13,7 +13,7 @@ import net.minecraft.util.IChatComponent;
 
 public class ChatUtil implements MC {
 
-   private static void printRawChat(String str) {
+   public static void printRawChat(String str) {
       if (mc != null && mc.thePlayer != null && mc.theWorld != null && mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null) {
          IChatComponent component = parseChatComponent(str);
          if (Minecraft.getMinecraft().isCallingFromMinecraftThread()) {

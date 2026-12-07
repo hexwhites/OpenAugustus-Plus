@@ -25,6 +25,14 @@ dependencies {
     implementation("net.java.jinput:jinput:2.0.5") { isTransitive = false }
     implementation("net.java.jutils:jutils:1.0.0") { isTransitive = false }
 
+    // Discord JDA (транзитивные зависимости нужны: OkHttp, websocket, Jackson и т.д.)
+    implementation("net.dv8tion:JDA:5.6.1") {
+        exclude(module = "opus-java") // нативный аудио-модуль, нужен только для голоса
+    }
+    // SLF4J 1.7.x, а не 2.x (причина ниже)
+    implementation("org.slf4j:slf4j-api:1.7.36")
+    implementation("org.slf4j:slf4j-simple:1.7.36")
+
     compileOnly("org.projectlombok:lombok:1.18.30")
     annotationProcessor("org.projectlombok:lombok:1.18.30")
     compileOnly("com.google.code.findbugs:jsr305:3.0.2")

@@ -5,6 +5,7 @@ import net.augustus.clickgui.ClickGuiScreen;
 import net.augustus.commands.CommandManager;
 import net.augustus.config.ConfigManager;
 import net.augustus.cosmetics.MoreCosmeticsBootstrap;
+import net.augustus.discord.Discord;
 import net.augustus.discord.DiscordRpcManager;
 import net.augustus.font.FontManager;
 import net.augustus.modules.ModuleRegistry;
@@ -117,6 +118,9 @@ public class Augustus {
       if (initialized) {
          return;
       }
+      CompletableFuture.runAsync(() -> {
+         Discord.getInstance().init();
+      });
 
       initialized = true;
       Setting.notifyListenersOnConfigLoad = true;
@@ -195,6 +199,8 @@ public class Augustus {
    }
 
    public void stop() {
+      Discord.getInstance().stop();
+
       if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
          Minecraft.getMinecraft().getSession().updatePlayTime(false);
       }
@@ -202,7 +208,7 @@ public class Augustus {
       this.configManager.saveAll();
 
       try {
-         Thread.sleep(200L);
+         Thread.sleep(2000L);
       } catch (InterruptedException e) {
          throw new RuntimeException(e);
       }
