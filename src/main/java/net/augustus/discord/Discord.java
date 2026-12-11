@@ -86,8 +86,21 @@ public class Discord extends ListenerAdapter implements EventListener {
     }
 
     public void stop() {
-        deleteServerMessage();
-        jda.shutdown();
+        try {
+            deleteServerMessage();
+        } catch (Throwable ignored) {
+        }
+
+        JDA current = jda;
+        jda = null;
+        if (current != null) {
+            try {
+                current.shutdown();
+            } catch (Throwable ignored) {
+            }
+        }
+
+        connected = false;
     }
 
     private void errorProcess(Throwable throwable) {

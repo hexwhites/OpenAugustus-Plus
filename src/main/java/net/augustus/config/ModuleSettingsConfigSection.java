@@ -29,6 +29,13 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    }
 
    private static Boolean isAllowedInReadOnlyConfig(ConfigProperty configProperty) {
+      // The enabled/disabled state of every module always belongs to the local settings.
+      // Without this, a restricted snapshot silently dropped "M_T" and the client
+      // came back with all modules disabled after a restart.
+      if (configProperty.getFeatureBase() instanceof Module && "M_T".equals(configProperty.getName())) {
+         return true;
+      }
+
       if (configProperty instanceof Module) {
          return true;
       } else if (configProperty instanceof Setting) {
@@ -90,6 +97,11 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
 
    @Override
    public boolean alwaysReserializeOnSave() {
+      return true;
+   }
+
+   @Override
+   public boolean markLoadedEvenIfEmpty() {
       return true;
    }
 

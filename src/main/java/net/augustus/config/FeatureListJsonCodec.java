@@ -46,6 +46,8 @@ public class FeatureListJsonCodec implements FeatureConfigSerializer {
 
          return json;
       } catch (Exception e) {
+         System.err.println("[OpenAugustus] Failed to serialize config section");
+         e.printStackTrace();
          return null;
       }
    }
@@ -61,6 +63,8 @@ public class FeatureListJsonCodec implements FeatureConfigSerializer {
 
          return true;
       } catch (Exception e) {
+         System.err.println("[OpenAugustus] Failed to deserialize config section");
+         e.printStackTrace();
          return false;
       }
    }

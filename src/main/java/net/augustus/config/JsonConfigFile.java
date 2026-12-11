@@ -187,7 +187,10 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
    }
 
    public void save(boolean flag) {
-      if (flag || this.loaded) {
+      // A file that failed to load (empty/corrupt settings after a crash) must still be
+      // rewritten on the next save, otherwise the "loaded" gate below would silently
+      // disable saving forever.
+      if (flag || this.loaded || this.alwaysReserializeOnSave()) {
          if (this.cachedJson == null || this.alwaysReserializeOnSave()) {
             this.captureSnapshot();
          }

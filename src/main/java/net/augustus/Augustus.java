@@ -200,19 +200,38 @@ public class Augustus {
       }
    }
 
-   public void stop() {
-      Discord.getInstance().stop();
-
-      if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
-         Minecraft.getMinecraft().getSession().updatePlayTime(false);
+   public synchronized void stop() {
+      if (this.shuttingDown) {
+         return;
       }
 
-      this.configManager.saveAll();
+      this.shuttingDown = true;
+
+      // Persist the client data first. Saving used to run after the Discord shutdown,
+      // so a single exception there (for example a null JDA when Discord is unreachable)
+      // aborted the shutdown hook and nothing was written. Nothing below is allowed to
+      // prevent the settings from being saved anymore.
+      try {
+         if (this.configManager != null) {
+            this.configManager.saveAll();
+         }
+      } catch (Throwable e) {
+         System.err.println("[OpenAugustus] Failed to save client data on shutdown");
+         e.printStackTrace();
+      }
 
       try {
-         Thread.sleep(2000L);
-      } catch (InterruptedException e) {
-         throw new RuntimeException(e);
+         if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
+            Minecraft.getMinecraft().getSession().updatePlayTime(false);
+         }
+      } catch (Throwable e) {
+         e.printStackTrace();
+      }
+
+      try {
+         Discord.getInstance().stop();
+      } catch (Throwable e) {
+         e.printStackTrace();
       }
    }
 
