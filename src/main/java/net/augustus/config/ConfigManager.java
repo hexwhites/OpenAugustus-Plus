@@ -49,7 +49,14 @@ public class ConfigManager {
    }
 
    public void saveAll() {
-      CONFIG_FILES.forEach(ConfigManager::saveConfigFile);
+      for (JsonConfigFile jsonConfigFile : CONFIG_FILES) {
+         try {
+            saveConfigFile(jsonConfigFile);
+         } catch (Throwable e) {
+            System.err.println("[OpenAugustus] Failed to save " + jsonConfigFile.getName());
+            e.printStackTrace();
+         }
+      }
    }
 
    private static void saveConfigFile(JsonConfigFile jsonConfigFile) {

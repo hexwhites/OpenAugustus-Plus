@@ -3746,6 +3746,13 @@ public class Minecraft implements IThreadListener {
    }
 
    public void shutdownMinecraftApplet() {
+      // Save first, before any other shutdown step can fail or stall.
+      try {
+         Augustus.getInstance().stop();
+      } catch (Throwable e) {
+         e.printStackTrace();
+      }
+
       boolean isControlFlowFlag = isControlFlowFlag();
       boolean flag = false /* VF: Semaphore variable */;
 

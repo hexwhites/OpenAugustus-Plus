@@ -14,16 +14,30 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
    public JsonObject serialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, UnaryFunction unaryFunction) {
       this.onBeforeSerialize();
       JsonObject json2 = new JsonObject();
-      this.getProperties().forEach(obj -> {
-         if ((Boolean)unaryFunction.apply(obj)) {
-            ((ConfigProperty)obj).serialize(configSerializerProvider, json2, unaryFunction);
+      for (Object obj : this.getProperties()) {
+         try {
+            if ((Boolean)unaryFunction.apply(obj)) {
+               ((ConfigProperty)obj).serialize(configSerializerProvider, json2, unaryFunction);
+            }
+         } catch (Throwable e) {
+            // One broken setting must not discard the whole settings file.
+            System.err.println("[OpenAugustus] Failed to serialize property: " + safeName(obj));
+            e.printStackTrace();
          }
-      });
+      }
       if (this.getName() != null && json != null) {
          json.add(this.getName(), json2);
          return json;
       } else {
          return json2;
+      }
+   }
+
+   private static String safeName(Object obj) {
+      try {
+         return ((ConfigProperty)obj).getName();
+      } catch (Throwable e) {
+         return String.valueOf(obj);
       }
    }
 
@@ -53,8 +67,15 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
 
       for (int i = this.getProperties().size() - 1; i >= 0; i--) {
          ConfigProperty configProperty = (ConfigProperty)this.getProperties().get(i);
-         if ((Boolean)unaryFunction.apply(configProperty)) {
-            configProperty.deserialize(configSerializerProvider, json2, flag, unaryFunction);
+         try {
+            if ((Boolean)unaryFunction.apply(configProperty)) {
+               configProperty.deserialize(configSerializerProvider, json2, flag, unaryFunction);
+            }
+         } catch (Throwable e) {
+            // Loading one broken setting/module (for example a module whose onEnable
+            // needs a world that does not exist yet) must not abort the remaining ones.
+            System.err.println("[OpenAugustus] Failed to deserialize property: " + safeName(configProperty));
+            e.printStackTrace();
          }
       }
 
