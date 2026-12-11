@@ -136,9 +136,6 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
    @Override
    public void onDisable() {
       Augustus.getInstance().getConfigManager().snapshotAll();
-      // Write the settings to disk right away so toggling a module and closing the
-      // ClickGUI survives even if the game is killed later without a clean shutdown.
-      Augustus.getInstance().getConfigManager().saveAll();
    }
 
    @Override

@@ -40,6 +40,7 @@ public class CommandManager implements ChatListener {
       this.commands.add(new PanicCommand());
       this.commands.add(new ResetBindsCommand());
       this.commands.add(new IRCChatCommand());
+      this.commands.add(new CustomSkinCommand());
    }
 
    public void onChat(EventChat event) {
