@@ -45,11 +45,11 @@ public class IRC extends Module {
     @Override
     public void onDisable() {
         if (!Discord.connected) return;
-        profiles.clear();
         if (scheduler != null) {
             scheduler.shutdownNow();
             scheduler = null;
         }
+        if (profiles != null) profiles.clear();
     }
 
     @Override

@@ -5,7 +5,6 @@ import java.awt.Color;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 
-// Only a flag: DiscordRpcManager.onTick() reads isToggled() every tick.
 public class NoDiscordRPC extends Module {
 
    public NoDiscordRPC() {

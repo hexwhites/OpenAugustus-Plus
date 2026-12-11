@@ -61,7 +61,7 @@ public class ProtectorManager implements MC {
 
    public byte[] readTimestampHeader(InputStream in) {
       if (in == null) {
-         return Augustus.longToBytes(System.currentTimeMillis(), 0L);
+         return Augustus.longToBytes(System.currentTimeMillis());
       }
       byte[] bytes = new byte[8];
 

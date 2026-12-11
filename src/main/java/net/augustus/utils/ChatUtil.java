@@ -28,10 +28,9 @@ public class ChatUtil implements MC {
       printRawChat("§6[§9" + str + "§6] §7" + str2);
    }
 
-   public static String sendFormattedChat(String str, String str2) {
+   public static void sendFormattedChat(String str, String str2) {
       String str3 = "§6[§9" + str + "§6] §r" + str2;
       printRawChat(str3);
-      return str3;
    }
 
    public static IChatComponent parseChatComponent(String str) {

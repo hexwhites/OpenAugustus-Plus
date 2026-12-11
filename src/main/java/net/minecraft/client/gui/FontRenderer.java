@@ -226,7 +226,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
                 String name = profile.getInGameName();
                 if (name == null || name.isEmpty() || !str.contains(name)) continue;
 
-                String tag = profile.getFormatedUserName(true);
+                String tag = profile.getFormatedUserName();
 
                 if (str.contains(tag)) continue;
 

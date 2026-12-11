@@ -26,6 +26,7 @@ import net.augustus.utils.ProtectorManager;
 import net.augustus.utils.SystemTrayNotifier;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
+import net.augustus.utils.file.NicknameStorage;
 import net.augustus.utils.network.ProxyEntry;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.YawPitchHelper;
@@ -49,6 +50,7 @@ public class Augustus {
    private final String name;
    private final String version;
    private final String authors;
+   private volatile String username;
    private int clientColor;
    private final ModuleRegistry moduleRegistry;
    private ModuleManager moduleManager;
@@ -57,7 +59,6 @@ public class Augustus {
    private final ClientTabManager clientTabManager;
    private final ChangeLogLoader changeLogLoader;
    private ClickGuiScreen clickGui;
-   private ClientPaths clientPaths;
    private BackgroundShaderManager backgroundShaderManager;
    private RotationController rotationController;
    private SettingDescriptionManager settingDescriptionManager;
@@ -116,10 +117,13 @@ public class Augustus {
       starting = false;
    }
 
-   private void initializeClient() throws IOException, InterruptedException {
+   private void initializeClient() {
       if (initialized) {
          return;
       }
+
+      this.username = NicknameStorage.load();
+
       CompletableFuture.runAsync(() -> {
          Discord.getInstance().init();
       });
@@ -142,7 +146,6 @@ public class Augustus {
       this.moduleManager.autoDisable.initModuleSettings(this.moduleManager);
       this.commandManager = new CommandManager();
       this.changeLogLoader.loadChangelog();
-      this.clientPaths = new ClientPaths();
       ClientPaths.init();
       this.backgroundShaderManager = new BackgroundShaderManager();
       ClientManagers.init();
@@ -181,7 +184,7 @@ public class Augustus {
       });
    }
 
-   public static byte[] longToBytes(long l, long l2) {
+   public static byte[] longToBytes(long l) {
       byte[] bytes = new byte[8];
 
       for (int i = 7; i >= 0; i--) {
@@ -192,14 +195,6 @@ public class Augustus {
       return bytes;
    }
 
-   private void sleepTick() {
-      try {
-         Thread.sleep(1L);
-      } catch (InterruptedException e) {
-         throw new RuntimeException(e);
-      }
-   }
-
    public synchronized void stop() {
       if (this.shuttingDown) {
          return;
@@ -207,10 +202,6 @@ public class Augustus {
 
       this.shuttingDown = true;
 
-      // Persist the client data first. Saving used to run after the Discord shutdown,
-      // so a single exception there (for example a null JDA when Discord is unreachable)
-      // aborted the shutdown hook and nothing was written. Nothing below is allowed to
-      // prevent the settings from being saved anymore.
       try {
          if (this.configManager != null) {
             this.configManager.saveAll();
@@ -221,15 +212,15 @@ public class Augustus {
       }
 
       try {
-         if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
-            Minecraft.getMinecraft().getSession().updatePlayTime(false);
-         }
+         Discord.getInstance().stop();
       } catch (Throwable e) {
          e.printStackTrace();
       }
 
       try {
-         Discord.getInstance().stop();
+         if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
+            Minecraft.getMinecraft().getSession().updatePlayTime(false);
+         }
       } catch (Throwable e) {
          e.printStackTrace();
       }
@@ -245,6 +236,18 @@ public class Augustus {
 
    public String getAuthors() {
       return authors;
+   }
+
+   public String getUsername() {
+      return this.username;
+   }
+
+   public void setUsername(String username) {
+      this.username = username;
+   }
+
+   public boolean hasUsername() {
+      return this.username != null && !this.username.isEmpty();
    }
 
    public int getClientColor() {
@@ -265,10 +268,6 @@ public class Augustus {
 
    public CommandManager getCommandManager() {
       return this.commandManager;
-   }
-
-   public ClientPaths getClientPaths() {
-      return this.clientPaths;
    }
 
    public BackgroundShaderManager getBackgroundShaderManager() {
@@ -299,14 +298,6 @@ public class Augustus {
       return this.rotationController;
    }
 
-   public void setBackgroundShaderManager(BackgroundShaderManager backgroundShaderManager2) {
-      this.backgroundShaderManager = backgroundShaderManager2;
-   }
-
-   public void setMouseWheelTracker(MouseWheelTracker mouseWheelTracker2) {
-      this.mouseWheelTracker = mouseWheelTracker2;
-   }
-
    public TimeHelper getTimeHelper() {
       return this.timeHelper;
    }
@@ -319,37 +310,6 @@ public class Augustus {
       return this.changeLogLoader;
    }
 
-   public static byte[] readAllBytes(InputStream in, int n, long l) throws IOException {
-      int n2 = 2147483639;
-      int n4 = n;
-      byte[] bytes = new byte[n];
-      int n5 = 0;
-
-      while (true) {
-         int n6;
-         while ((n6 = in.read(bytes, n5, n4 - n5)) > 0) {
-            n5 += n6;
-         }
-
-         if (n6 < 0 || (n6 = in.read()) < 0) {
-            return n4 == n5 ? bytes : Arrays.copyOf(bytes, n5);
-         }
-
-         if (n4 <= n2 - n4) {
-            n4 = Math.max(n4 << 1, 8192);
-         } else {
-            if (n4 == n2) {
-               throw new OutOfMemoryError("Required array size too large");
-            }
-
-            n4 = n2;
-         }
-
-         bytes = Arrays.copyOf(bytes, n4);
-         bytes[n5++] = (byte)n6;
-      }
-   }
-
    public ProtectorManager getProtectorManager() {
       return this.protectorManager;
    }
@@ -360,10 +320,6 @@ public class Augustus {
 
    public synchronized void setProxy(ProxyEntry proxyEntry) {
       this.proxy = proxyEntry;
-   }
-
-   public void setYawPitchHelper(PlayerRotationHandler playerRotationHandler) {
-      this.yawPitchHelper = playerRotationHandler;
    }
 
    public SettingDescriptionManager getSettingDescriptionManager() {

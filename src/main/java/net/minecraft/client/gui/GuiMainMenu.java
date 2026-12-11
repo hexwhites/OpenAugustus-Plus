@@ -12,7 +12,9 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.augustus.modules.Module;
 import net.augustus.ClientManagers;
+import net.augustus.Augustus;
 import net.augustus.ui.menu.AbstractMainMenuScreen;
+import net.augustus.ui.menu.NicknameScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -233,6 +235,11 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
    @Override
    public void initGui() {
+      if (!Augustus.getInstance().hasUsername()) {
+         Minecraft.getMinecraft().displayGuiScreen(new NicknameScreen());
+         return;
+      }
+
       if (!((Module)ClientManagers.moduleManager.invisMode).isToggled() || !ClientManagers.moduleManager.invisMode.shouldDisableCustomMainMenu()) {
          Minecraft.getMinecraft().displayGuiScreen(AbstractMainMenuScreen.createMainMenuScreen());
       }

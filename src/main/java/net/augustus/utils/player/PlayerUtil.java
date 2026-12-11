@@ -3997,12 +3997,10 @@ public class PlayerUtil implements MC {
    }
 
    public static double getDistance(Vec3 eyes, AxisAlignedBB box) {
-      return Math.sqrt(
-         eyes.squareDistanceTo(
-            MathHelper.clamp_double(eyes.xCoord, box.minX, box.maxX),
-            MathHelper.clamp_double(eyes.yCoord, box.minY, box.maxY),
-            MathHelper.clamp_double(eyes.zCoord, box.minZ, box.maxZ)
-         )
+      return eyes.distanceTo(
+          MathHelper.clamp_double(eyes.xCoord, box.minX, box.maxX),
+          MathHelper.clamp_double(eyes.yCoord, box.minY, box.maxY),
+          MathHelper.clamp_double(eyes.zCoord, box.minZ, box.maxZ)
       );
    }
 

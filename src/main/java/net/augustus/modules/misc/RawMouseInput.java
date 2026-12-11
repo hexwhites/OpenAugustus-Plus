@@ -17,13 +17,13 @@ public class RawMouseInput extends Module {
    public void onEnable() {
       if (!Minecraft.isRunningOnMac) {
          RawMouseInputThread.INSTANCE.controllerEnvironment = RawMouseInputThread.createDefaultControllerEnvironment();
-         RawMouseInputThread.INSTANCE.setMouseDevice((Mouse)null);
+         RawMouseInputThread.INSTANCE.setMouseDevice(null);
          setActive(true);
       }
    }
 
    public void onDisable() {
-      RawMouseInputThread.INSTANCE.setMouseDevice((Mouse)null);
+      RawMouseInputThread.INSTANCE.setMouseDevice(null);
       setActive(false);
    }
 
