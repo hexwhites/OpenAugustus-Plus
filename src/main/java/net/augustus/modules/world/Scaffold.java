@@ -2952,19 +2952,19 @@ public class Scaffold
             }
 
             Rotation rotation2 = RotationUtil.applyGcdFix(rotation.yaw + this.minimalMouseYawOffset + f, rotation.pitch + this.minimalMousePitchOffset + f2, ClientManagers.rotationController.getPreviousRotation());
-            boolean isNearCardinalYaw = RotationUtil.isNearCardinalYaw(this.getMovementYaw());
+            boolean isNearCardinalYaw = RotationUtil.isNearCardinalYaw(rotation.yaw);
             double d5;
             if (isNearCardinalYaw) {
-               d5 = this.staticPitchDiagonal.getMinValue();
+               d5 = this.staticPitch.getMinValue();
             } else {
-               d5 = this.staticPitch.getMaxValue();
+               d5 = this.staticPitchDiagonal.getMinValue();
             }
 
             float f3 = (float)d5;
             if (isNearCardinalYaw) {
-               d5 = this.staticPitchDiagonal.getMaxValue();
-            } else {
                d5 = this.staticPitch.getMaxValue();
+            } else {
+               d5 = this.staticPitchDiagonal.getMaxValue();
             }
 
             float f4 = (float)d5;
