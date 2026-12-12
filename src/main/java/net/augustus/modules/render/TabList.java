@@ -76,12 +76,27 @@ public class TabList extends Module implements RenderListener {
 
    @Override
    public void onRender(float f, ScaledResolution sr) {
+      boolean blendEnabled = GlStateManager.isBlendEnabled();
+      try {
+         this.renderTabList(f, sr);
+      } finally {
+         if (blendEnabled) {
+            GlStateManager.enableBlend();
+         } else {
+            GlStateManager.disableBlend();
+         }
+      }
+   }
+
+   private void renderTabList(float f, ScaledResolution sr) {
       if ((mc.gameSettings.keyBindPlayerList.isKeyDown() || this.alwaysOpen.getValue())
          && !mc.isIntegratedServerRunning()
          && !mc.thePlayer.sendQueue.getPlayerInfoMap().isEmpty()
          && !ClientManagers.moduleManager.antiStrike.shouldHideTabList()
          && (!ClientManagers.moduleManager.tabList.isToggled() || !ClientManagers.moduleManager.tabList.remove.getValue())) {
          GL11.glPushMatrix();
+         GlStateManager.enableBlend();
+         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          int scaledWidth = this.applyCustomScale(sr).getScaledWidth();
          net.minecraft.scoreboard.Scoreboard scoreboard = mc.theWorld.getScoreboard();
          ScoreObjective objectiveInDisplaySlot = scoreboard.getObjectiveInDisplaySlot(0);
@@ -226,7 +241,6 @@ public class TabList extends Module implements RenderListener {
             }
          }
 
-         GlStateManager.disableBlend();
          if (list3 != null) {
             n8 = n8 + n3 * 9 + 1;
             n10 = scaledWidth / 2 - n9 / 2 - 1;
