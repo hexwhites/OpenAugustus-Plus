@@ -57,6 +57,7 @@ public class Chat extends Module implements RenderListener {
    @Override
    public void onRender(float f, ScaledResolution sr) {
       if (this.isChatVisible()) {
+         boolean blendEnabled = GlStateManager.isBlendEnabled();
          GlStateManager.pushMatrix();
          GlStateManager.translate(0.0F, (float)(sr.getScaledHeight() - 48), 0.0F);
          GlStateManager.disableBlend();
@@ -73,6 +74,11 @@ public class Chat extends Module implements RenderListener {
 
          chatGUI.drawChatCustom(updateCounter, value, value2, n);
          GlStateManager.popMatrix();
+         if (blendEnabled) {
+            GlStateManager.enableBlend();
+         } else {
+            GlStateManager.disableBlend();
+         }
       }
 
       RenderUtil.resetGlColorState();
