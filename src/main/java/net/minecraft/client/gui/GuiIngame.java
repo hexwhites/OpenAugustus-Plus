@@ -634,7 +634,16 @@ public class GuiIngame extends Gui {
       GlStateManager.translate(0.0F, (float)(scaledHeight - 48), 0.0F);
       this.mc.mcProfiler.startSection("chat");
       if (!ClientManagers.moduleManager.chat.isToggled()) {
-         this.persistantChatGUI.drawChatCustom(this.updateCounter, true, true, Integer.MIN_VALUE);
+         boolean blendEnabled = GlStateManager.isBlendEnabled();
+         try {
+            this.persistantChatGUI.drawChatCustom(this.updateCounter, true, true, Integer.MIN_VALUE);
+         } finally {
+            if (blendEnabled) {
+               GlStateManager.enableBlend();
+            } else {
+               GlStateManager.disableBlend();
+            }
+         }
       }
 
       this.mc.mcProfiler.endSection();

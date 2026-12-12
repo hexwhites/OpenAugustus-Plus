@@ -934,11 +934,11 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
    public int drawStringInternal(String str, float f, float f2, int n, boolean flag, boolean flag2, boolean flag3, boolean flag4, float f3) {
       this.enableAlpha();
-      if (this.blend) {
-         GlStateManager.getBlendState(this.oldBlendState);
-         GlStateManager.enableBlend();
-         GlStateManager.blendFunc(770, 771);
-      }
+      // Glyph textures are alpha atlases. HUD code such as the F3 debug background
+      // rectangles can leave blending disabled, so always set the blend state here.
+      GlStateManager.getBlendState(this.oldBlendState);
+      GlStateManager.enableBlend();
+      GlStateManager.blendFunc(770, 771);
 
       this.resetStyles();
       if (flag2) {
@@ -970,9 +970,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
             this.italicStyle = cached.italicStyle;
             this.underlineStyle = cached.underlineStyle;
             this.strikethroughStyle = cached.strikethroughStyle;
-            if (this.blend) {
-               GlStateManager.setBlendState(this.oldBlendState);
-            }
+            GlStateManager.setBlendState(this.oldBlendState);
 
             return cached.result;
          }
@@ -1030,9 +1028,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          }
       }
 
-      if (this.blend) {
-         GlStateManager.setBlendState(this.oldBlendState);
-      }
+      GlStateManager.setBlendState(this.oldBlendState);
 
       return n2;
    }
